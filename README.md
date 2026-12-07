@@ -9,7 +9,7 @@ Esta é a **V2**. A próxima versão grande vem quando a parte gráfica for melh
 
 Com uv, sem mexer em pip nem venv:
 
-    uv run --with moderngl --with glfw --with numpy --with pillow --with pypdfium2 main.py
+    uv run --with moderngl --with glfw --with numpy --with pillow main.py
 
 Ou com venv:
 
