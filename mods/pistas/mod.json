@@ -1,0 +1,7 @@
+{
+  "name": "Pistas",
+  "version": "1.0",
+  "author": "Lichal",
+  "min_version": "1",
+  "description": "Guarda pistas e handouts (título, texto e imagem). Mostra em tela grande e manda pro chat da sala."
+}

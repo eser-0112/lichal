@@ -1,0 +1,6 @@
+Fontes embutidas (todas livres):
+- DejaVu Sans / Serif / Sans Mono: licença Bitstream Vera/DejaVu (veja DejaVu-LICENSE.txt)
+- Liberation Serif: SIL Open Font License 1.1
+- Carlito: SIL Open Font License 1.1
+- Caladea: Apache License 2.0 / SIL OFL
+- Inter: SIL Open Font License 1.1

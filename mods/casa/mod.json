@@ -1,0 +1,7 @@
+{
+  "name": "Casa",
+  "version": "1.0",
+  "author": "Lichal",
+  "min_version": "1",
+  "description": "Monta uma casa oca com 1 a 6 andares: paredes, janelas, porta, lajes, escada e teto. Camadas já prontas."
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Criador de Tokens",
+  "version": "1.0",
+  "author": "Lichal",
+  "min_version": "1",
+  "description": "Monta um personagem .json (imagens 2D e modelo 3D opcional) dentro do programa e já importa."
+}

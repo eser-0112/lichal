@@ -1,0 +1,29 @@
+{
+  "name": "Fichas",
+  "version": "1.0",
+  "author": "Lichal",
+  "min_version": "1",
+  "description": "Importe o PDF da sua ficha e veja como imagem (zoom, páginas), com anotações das alterações. Fichas editáveis em branco inclusas.",
+  "systems": [
+    {
+      "name": "D&D 5.5",
+      "file": "modelos/ficha_dnd_5_5.pdf"
+    },
+    {
+      "name": "D&D 5E",
+      "file": "modelos/ficha_dnd_5e.pdf"
+    },
+    {
+      "name": "Tormenta20",
+      "file": "modelos/ficha_tormenta20.pdf"
+    },
+    {
+      "name": "Ordem Paranormal",
+      "file": "modelos/ficha_ordem_paranormal.pdf"
+    },
+    {
+      "name": "Ordem Paranormal (Selo)",
+      "file": "modelos/ficha_ordem_paranormal_selo.pdf"
+    }
+  ]
+}

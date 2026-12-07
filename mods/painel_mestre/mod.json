@@ -1,0 +1,7 @@
+{
+  "name": "Painel do Mestre",
+  "version": "1.0",
+  "author": "Lichal",
+  "min_version": "1",
+  "description": "Iniciativa, turnos, rodada e vida dos combatentes num painel só, com anúncio do turno no chat."
+}

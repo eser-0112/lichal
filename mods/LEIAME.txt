@@ -1,0 +1,4 @@
+Pasta dos mods do Lichal. Cada mod é uma pasta aqui dentro, com um mod.json (e um mod.py se tiver código).
+Exemplo: mods/dados/mod.json e mods/dados/mod.py.
+Mais detalhes em docs/MODS.md. Na primeira vez que um mod com código vai carregar, o programa pede permissão
+(botão Mods na barra de baixo).

@@ -1,0 +1,7 @@
+{
+  "name": "Gerador de Mapas",
+  "version": "1.0",
+  "author": "Lichal",
+  "min_version": "1",
+  "description": "Gera masmorras (salas, corredores e portas) ou cavernas prontas, com prévia, e coloca no centro da tela."
+}
