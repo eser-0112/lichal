@@ -757,7 +757,7 @@ class Renderer:
 
     @staticmethod
     def _prop_sig(p):
-        return (p.kind, p.cell, p.size, p.color, p.orient, p.open, p.double, p.swing, p.hidden, p.elev, p.win, p.bare) + (
+        return (p.kind, p.cell, p.size, p.color, p.orient, p.open, p.double, p.swing, p.hidden, p.elev, p.win, p.bare, p.top) + (
             (p.model, p.mscale, p.yaw, p.flip) if p.model else ()) + (p.yaw, p.tex)
 
     def tex_layer(self, name):
@@ -945,7 +945,7 @@ class Renderer:
         for (kind, color, elev, sy, hidden, tex), (x0, z0, x1, z1) in merged:
             col = tuple(c * 0.45 + t * 0.2 for c, t in zip(color, (0.5, 0.35, 0.8))) if hidden else color
             rows.append(((x0 + x1) / 2, elev, (z0 + z1) / 2, x1 - x0 - 0.004, sy, z1 - z0 - 0.004) + tuple(col)
-                        + (0.0, float(self.tex_layer(tex))))
+                        + (0.0, float(self.tex_layer(tex)), -1.0, 0.0, 0.0))
         for p in props:
             ceil = p.kind == "ceiling"
 
@@ -963,7 +963,8 @@ class Renderer:
                     dx, dz = cx - (x0_ + x1_) / 2, cz - (z0_ + z1_) / 2
                     pcx, pcz = p.center()
                     cx, cz = pcx + dx * math.cos(yaw) + dz * math.sin(yaw), pcz - dx * math.sin(yaw) + dz * math.cos(yaw)
-                target.append((cx, y0, cz, sx, sy, sz) + tuple(dim(col)) + (yaw, lay))
+                target.append((cx, y0, cz, sx, sy, sz) + tuple(dim(col)) + (yaw, lay)
+                              + (tuple(dim(p.top)) if p.top else (-1.0, 0.0, 0.0)))
             if p.kind == "model" and p.model:
                 try:
                     chunks.append(_pad_uvt(models.vertices(resolve(p.model), p.flip, p.mscale, p.yaw, *_model_pos(p),
@@ -1024,6 +1025,8 @@ class Renderer:
         """rows (n, 11) = cx, y0, cz, sx, sy, sz, r, g, b, giro (rad), camada de textura
         -> vértices (n * 36, 12): posição, normal, cor e (u, v, camada). O giro é em torno do centro, no eixo y."""
         n = len(rows)
+        if rows.shape[1] < 14:                                           # sem cor do topo (-1 = não tem)
+            rows = np.concatenate([rows, np.tile(np.array([-1.0, 0.0, 0.0], dtype="f4"), (n, 1))], axis=1)
         v = np.empty((n, 36, 12), dtype="f4")
         loc = self._cube[None, :, 0:3] * rows[:, None, 3:6]          # canto da caixa, relativo ao centro da base
         nm = np.broadcast_to(self._cube[None, :, 3:6], (n, 36, 3))
@@ -1044,6 +1047,8 @@ class Renderer:
         v[:, :, 4] = nm[:, :, 1]
         v[:, :, 5] = -nm[:, :, 0] * s + nm[:, :, 2] * c
         v[:, :, 6:9] = rows[:, None, 6:9]
+        topface = (nm[:, :, 1] > 0.5) & (rows[:, None, 11] >= 0.0)         # só a face de cima leva a cor do topo
+        v[:, :, 6:9] = np.where(topface[:, :, None], rows[:, None, 11:14], v[:, :, 6:9])
         v[:, :, 9] = u
         v[:, :, 10] = w
         v[:, :, 11] = rows[:, None, 10]

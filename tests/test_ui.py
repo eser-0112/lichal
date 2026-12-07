@@ -2687,3 +2687,23 @@ def test_build_poly_path_makes_colored_floor():
     a.paint_color = lambda: (0.4, 0.3, 0.2)
     n = main.App.build_poly.__wrapped__(a)
     assert n > 9 and all(p.kind == "floor" and tuple(p.color) == (0.4, 0.3, 0.2) for p in a.scene.props)
+
+
+def test_top_color_only_on_top_faces_and_blocks_merge():
+    import numpy as np
+    from vtt.scene import merge_boxes, Prop
+    from vtt.renderer import Renderer, _cube
+    r = object.__new__(Renderer)
+    r._cube = _cube().reshape(-1, 6)
+    rows = np.array([[0, 0, 0, 1, 1, 1, 0.5, 0.4, 0.3, 0.0, -1.0, 0.2, 0.9, 0.1]], dtype="f4")
+    out = r._expand_boxes(rows).reshape(36, 12)
+    up = out[:, 4] > 0.5
+    assert up.sum() == 6 and np.allclose(out[up][:, 6:9], [0.2, 0.9, 0.1])
+    assert np.allclose(out[~up][:, 6:9], [0.5, 0.4, 0.3])
+    old = np.array([[0, 0, 0, 1, 1, 1, 0.5, 0.4, 0.3, 0.0, -1.0]], dtype="f4")      # 11 colunas ainda funciona
+    assert np.allclose(r._expand_boxes(old).reshape(36, 12)[:, 6:9], [0.5, 0.4, 0.3])
+    a, b = Prop((0, 0), kind="wall"), Prop((1, 0), kind="wall")
+    b.top = (0.2, 0.9, 0.1)
+    merged, rest = merge_boxes([a, b])
+    assert rest == [b] and Prop.from_dict(b.to_dict()).top == (0.2, 0.9, 0.1) and b.copy().top == b.top
+    assert Prop.from_dict(Prop((0, 0), kind="plant").to_dict()).top == ()

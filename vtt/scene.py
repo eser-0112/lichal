@@ -240,6 +240,17 @@ LIGHT_HEIGHT = 1.25
 TEXT_HEIGHT = 1.9  # altura em que o texto flutua
 
 
+TOP_KINDS = ("box", "wall", "floor", "slab", "ceiling", "relief")   # peças de caixa que aceitam cor do topo
+
+
+def _clean_top(v):
+    try:
+        c = tuple(_clamp(float(x), 0.0, 1.0) for x in v)
+    except (TypeError, ValueError):
+        return ()
+    return c if len(c) == 3 else ()
+
+
 def _clean_target(v):
     """Gatilho válido ("x,z" com dois inteiros) ou "" (sem ligação)."""
     try:
@@ -264,7 +275,7 @@ def merge_boxes(props):
     groups, rest = {}, []
     for p in props:
         if p.kind in MERGE_KINDS and not p.win and abs(p.size[0] - round(p.size[0])) < 1e-6 and abs(p.size[2] - round(p.size[2])) < 1e-6 \
-                and p.size[0] >= 1 and p.size[2] >= 1 and abs(p.yaw) < 1e-6:
+                and p.size[0] >= 1 and p.size[2] >= 1 and abs(p.yaw) < 1e-6 and not p.top:
             groups.setdefault((p.kind, tuple(p.color), round(p.elev, 3), round(p.size[1], 3), p.hidden, p.tex), set()).update(p.cells())
         else:
             rest.append(p)
@@ -333,6 +344,7 @@ class Prop:
     tok_uid: int = 0        # kind "model" vivo: uid do token que o acompanha
     win: bool = False       # kind "wall": janela (parede com um vão no meio; bloqueia como parede)
     bare: bool = False      # kind "light": só a luz, sem tocha (o mestre vê um ponto no modo de construção)
+    top: tuple = ()         # cor só da face de cima (grama em cima da terra, telhado numa parede...); () = mesma cor do resto
     target: str = ""        # gatilho ("x,z"): quem clicar neste objeto abre/fecha, liga/desliga ou revela/esconde o que está nessa célula
 
     @property
@@ -514,7 +526,7 @@ class Prop:
         return Prop(self.cell, tuple(self.size), tuple(self.color), self.kind, self.orient, self.open,
                     self.text, self.link, self.radius, self.on, self.flicker, self.double, self.swing,
                     self.hidden, self.image, self.ppc, self.px_w, self.px_h, self.elev, self.model, self.mscale,
-                    self.yaw, self.flip, self.glow, tuple(self.glow_color), self.font, self.tex, self.alive, win=self.win, bare=self.bare, target=self.target)
+                    self.yaw, self.flip, self.glow, tuple(self.glow_color), self.font, self.tex, self.alive, win=self.win, bare=self.bare, target=self.target, top=tuple(self.top))
 
     def to_dict(self):
         return {
@@ -527,7 +539,7 @@ class Prop:
             "model": self.model, "mscale": self.mscale, "yaw": self.yaw, "flip": self.flip,
             "font": self.font, "tex": self.tex, "glow": self.glow, "glow_color": list(self.glow_color),
             "alive": self.alive, "tok_uid": self.tok_uid, "win": self.win, "bare": self.bare,
-            "target": self.target,
+            "target": self.target, "top": list(self.top),
         }
 
     @staticmethod
@@ -569,6 +581,7 @@ class Prop:
             win=bool(d.get("win", False)) and kind == "wall",
             bare=bool(d.get("bare", False)) and kind == "light",
             target=_clean_target(d.get("target", "")),
+            top=_clean_top(d.get("top", ())) if kind in TOP_KINDS else (),
         )
 
 
@@ -1097,7 +1110,7 @@ class Scene:
 
     def _signature(self):
         return (self.cut,) + tuple(
-            (p.kind, p.cell, p.size, p.color, p.orient, p.open, p.double, p.swing, p.hidden, p.elev, p.glow > 0 and p.on, p.yaw, p.tex, p.bare)
+            (p.kind, p.cell, p.size, p.color, p.orient, p.open, p.double, p.swing, p.hidden, p.elev, p.glow > 0 and p.on, p.yaw, p.tex, p.bare, p.top)
             + ((p.model, p.mscale, p.yaw, p.flip) if p.model else ()) for p in self.props)
 
     sig_cache = None        # o App guarda aqui a assinatura do quadro: calculada uma vez só por quadro (cenas grandes)

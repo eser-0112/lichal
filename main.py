@@ -58,7 +58,7 @@ from vtt.mathx import ray_plane_y
 from vtt.panels import LEFT_W, PRESETS, PROP_COLORS, RIGHT_W, VIEWS, WEATHERS, draw_chat, draw_clean_button, draw_panels, draw_video_progress
 from vtt.renderer import Renderer
 from vtt.rooms import RoomStore
-from vtt.scene import BUILD_PALETTE, ELEV_MAX, KINDS, MODEL_SCALE, MERGE_KINDS, ROT_KINDS, TEX_KINDS, STACKABLE, WALK_MAX, Prop, Scene
+from vtt.scene import BUILD_PALETTE, ELEV_MAX, KINDS, MODEL_SCALE, MERGE_KINDS, ROT_KINDS, TEX_KINDS, TOP_KINDS, STACKABLE, WALK_MAX, Prop, Scene
 from vtt import models as models3d
 from vtt.settings import Settings
 from vtt.mods import ModManager
@@ -3074,6 +3074,31 @@ class App:
         self.commit(before)
 
     @host_only
+    @host_only
+    def set_top_color(self):
+        """Pinta só a face de cima das peças selecionadas com a cor escolhida (grama sobre terra, telhado...)."""
+        items = [q for q in self.props_selected() if q.kind in TOP_KINDS]
+        if not items:
+            self.say("Selecione caixa, parede, chão, laje, teto ou relevo", 3.0)
+            return
+        rgb = tuple(self.paint_color())
+        before = self.snap()
+        for q in items:
+            q.top = rgb
+        self.commit(before)
+        self.say(f"Topo pintado em {len(items)} peça(s)", 2.0)
+
+    @host_only
+    def clear_top_color(self):
+        items = [q for q in self.props_selected() if q.top]
+        if not items:
+            return
+        before = self.snap()
+        for q in items:
+            q.top = ()
+        self.commit(before)
+        self.say("Topo voltou à cor normal", 2.0)
+
     @host_only
     def begin_target(self):
         """Objeto selecionado vira gatilho: o próximo clique numa célula escolhe o que ele controla."""

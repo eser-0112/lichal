@@ -489,3 +489,6 @@ Na ferramenta Área, o botão **Contorno** deixa você clicar vários pontos em 
 
 ### Gatilhos (alavanca, botão, porta secreta, armadilha)
 Selecione qualquer objeto (uma caixa, um modelo 3D de alavanca...) e use **Ligar a...** no cartão do objeto; depois clique na célula que ele vai controlar (ela fica marcada em rosa). No modo Jogar, quem clicar no gatilho (o mestre ou qualquer jogador) aciona: **porta** abre/fecha, **luz** acende/apaga, e **qualquer outra coisa** aparece/some pros jogadores. Pra uma porta secreta, deixe a parede escondida (H) e ligue a alavanca nela; pra uma armadilha, esconda o buraco/relevo e ligue um botão. O jogador só vê que dá pra clicar, nunca o alvo. **Soltar ligação** desfaz.
+
+### Cor do topo
+Selecione caixa, parede, chão, laje, teto ou relevo e use **Topo na cor escolhida**: só a face de cima ganha essa cor (grama sobre terra, neve sobre pedra, telhado vermelho numa parede...). **Tirar cor do topo** desfaz. Peças com cor de topo não se unem com as vizinhas ("Unir em peça única") e a cor de topo só aparece no 3D por enquanto.
