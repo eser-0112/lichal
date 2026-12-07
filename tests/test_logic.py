@@ -380,3 +380,17 @@ def test_connect_hint_offline(monkeypatch):
     assert "sem rede" not in net.connect_hint("127.0.0.1", 47800, TimeoutError())
     monkeypatch.setattr(net, "sem_internet", lambda: False)
     assert "VPN" in net.connect_hint("1.2.3.4", 47800, OSError(errno.EHOSTUNREACH, "x"))
+
+
+def test_poly_contour_and_fill():
+    import main
+    A = main.App
+    sq = [(0, 0), (6, 0), (6, 4), (0, 4)]
+    edge = A.poly_outline(sq, True)
+    assert len(edge) == len(set(edge)) == 20                 # perímetro de 7x5
+    inside = A.poly_inside(sq)
+    assert len(inside) == 5 * 3 and not set(inside) & set(edge)
+    tri = [(0, 0), (8, 0), (0, 8)]
+    assert A.poly_inside(tri) and all(x + z < 8 for x, z in A.poly_inside(tri))
+    assert A.poly_outline([(2, 2)], False) == [(2, 2)]
+    assert A.poly_inside([(0, 0), (3, 0)]) == []

@@ -2656,3 +2656,19 @@ def test_board2d_static_chunks_rebuild_only_on_change():
     far = [k for k in first if k[0] >= 2][0]
     near = [k for k in first if k[0] < 2][0]
     assert b._s2d[near] is first[near] and b._s2d[far] is not first[far]
+
+
+def test_build_poly_walls_floor_roof():
+    import main
+    a = object.__new__(main.App)
+    a.scene = Scene()
+    a.say = lambda *x, **k: None
+    a.snap = lambda: None
+    a.commit = lambda b: None
+    a.build_kind = "wall"
+    a.poly = ((2, 2), (8, 2), (8, 6), (2, 6))
+    a.poly_floor, a.poly_roof = True, True
+    n = main.App.build_poly.__wrapped__(a)
+    kinds = [p.kind for p in a.scene.props]
+    assert n == 20 and kinds.count("wall") == 20 and kinds.count("floor") == 35 and kinds.count("ceiling") == 35
+    assert a.poly == ()

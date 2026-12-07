@@ -481,3 +481,6 @@ Lichal é distribuído sob a **GNU AGPL-3.0** (arquivo `LICENSE`). Em resumo: vo
 
 ### Sem Internet
 Se o seu computador estiver sem rede ao entrar numa sala, a mensagem de erro agora diz "Sem conexão com a Internet" (em vez de culpar o firewall ou o mestre). Salas na mesma rede local (192.168.x.x, 10.0.x.x) e no próprio computador continuam funcionando offline.
+
+### Contorno (paredes e pisos por pontos)
+Na ferramenta Área, o botão **Contorno** deixa você clicar vários pontos em vez de arrastar um retângulo: o Lichal liga os pontos em ordem com o tipo escolhido (parede, cerca, porta...) e fecha o último no primeiro. **Piso dentro** e **Teto em cima** preenchem o interior da forma (qualquer formato, não só retângulo). Enter constrói, Backspace volta um ponto, Esc cancela. Tudo é desfeito com um único Ctrl+Z.

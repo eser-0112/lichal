@@ -551,6 +551,7 @@ class App:
         self.hex_focus = False
         if tool != "area":
             self.area = None
+            self.poly = ()
         if tool != "select":
             self.selected = self.sel_prop = None
             self.sel_group = []
@@ -2113,6 +2114,8 @@ class App:
             self.pending_spawn = None
         elif self.pasting:
             self.pasting = False
+        elif self.poly:
+            self.poly = ()
         elif self.area is not None:
             self.area = None
         elif self._drag_item is not None:
@@ -2600,6 +2603,111 @@ class App:
     @host_only
     def toggle_area_hollow(self):
         self.area_hollow = not self.area_hollow
+
+    # --- contorno: clica vários pontos, liga com parede (ou o tipo escolhido) e preenche piso/teto por dentro
+    poly_on = False
+    poly = ()          # pontos (células) clicados
+    poly_floor = True
+    poly_roof = False
+
+    def toggle_poly(self):
+        self.poly_on = not self.poly_on
+        self.poly = ()
+        self.area = None
+        if self.poly_on:
+            self.say("Contorno: clique nos cantos, Enter fecha e constrói", 3.0)
+
+    def toggle_poly_floor(self):
+        self.poly_floor = not self.poly_floor
+
+    def toggle_poly_roof(self):
+        self.poly_roof = not self.poly_roof
+
+    def poly_add(self, cell):
+        if self.poly and self.poly[-1] == cell:
+            return
+        self.poly = tuple(self.poly) + (cell,)
+
+    def poly_undo(self):
+        self.poly = tuple(self.poly)[:-1]
+
+    @classmethod
+    def poly_outline(cls, pts, close=True):
+        """Células da linha que liga os pontos em ordem (e o último ao primeiro se `close`), sem repetir."""
+        pts = list(pts)
+        if len(pts) == 1:
+            return [pts[0]]
+        pairs = list(zip(pts, pts[1:]))
+        if close and len(pts) >= 3:
+            pairs.append((pts[-1], pts[0]))
+        out, seen = [], set()
+        for a, b in pairs:
+            for c in cls.line_cells(a, b):
+                if c not in seen:
+                    seen.add(c)
+                    out.append(c)
+        return out
+
+    @classmethod
+    def poly_inside(cls, pts):
+        """Células dentro do contorno fechado (sem as do próprio contorno), pelo centro da célula (par-ímpar)."""
+        pts = list(pts)
+        if len(pts) < 3:
+            return []
+        edge = set(cls.poly_outline(pts, True))
+        xs, zs = [c[0] for c in pts], [c[1] for c in pts]
+        out = []
+        for z in range(min(zs), max(zs) + 1):
+            for x in range(min(xs), max(xs) + 1):
+                if (x, z) in edge:
+                    continue
+                px, pz, hit = x + 0.5, z + 0.5, False
+                j = len(pts) - 1
+                for i in range(len(pts)):
+                    xi, zi = pts[i][0] + 0.5, pts[i][1] + 0.5
+                    xj, zj = pts[j][0] + 0.5, pts[j][1] + 0.5
+                    if (zi > pz) != (zj > pz) and px < (xj - xi) * (pz - zi) / (zj - zi) + xi:
+                        hit = not hit
+                    j = i
+                if hit:
+                    out.append((x, z))
+        return out
+
+    @host_only
+    def build_poly(self):
+        """Enter no modo Contorno: liga os pontos (fechando o último no primeiro), enche o piso e o teto se marcados."""
+        pts = list(self.poly)
+        if len(pts) < 2:
+            self.say("Marque pelo menos 2 pontos", 2.5)
+            return 0
+        close = len(pts) >= 3
+        edge = self.poly_outline(pts, close)
+        inside = self.poly_inside(pts) if close else []
+        if len(edge) + 2 * len(inside) > AREA_MAX:
+            self.say(f"Forma grande demais. O limite é {AREA_MAX}", 4.0)
+            return 0
+        kind, _label, extra = BUILD_PALETTE.get(self.build_kind, (self.build_kind, "", {}))
+        if kind == "text":
+            self.say("Texto não vai em contorno: use a ferramenta Construir", 3.0)
+            return 0
+        before = self.snap()
+        n_floor = n_roof = 0
+        if self.poly_floor and close:
+            n_floor = len(self.scene.add_props_bulk(inside + [c for c in edge], "floor"))
+        if kind == "door":
+            made = [p for p in (self.scene.add_prop(c, kind=kind, **dict(extra, orient=self.auto_orient(c)))
+                                for c in edge) if p is not None]
+        else:
+            made = self.scene.add_props_bulk(edge, kind, **dict(extra))
+        if self.poly_roof and close:
+            roof = self.scene.add_props_bulk(inside + list(edge), "ceiling")
+            for q in roof:
+                q.elev = self.scene.ceiling_elev_at(q.cell, 2.2)
+            n_roof = len(roof)
+        self.commit(before)
+        self.say(f"Contorno: {len(made)} peça(s), {n_floor} piso(s), {n_roof} teto(s)", 3.0)
+        self.poly = ()
+        return len(made)
 
     area_line = 0      # 0 retângulo, 1 diagonal "\\" (canto sup. esq. -> inf. dir.), 2 diagonal "/"
 
@@ -3215,6 +3323,10 @@ class App:
             return
         if self.tool == "area":
             _tok, cell = self.pick(view, mx, my)
+            if self.poly_on and self.editing and not self.is_player:
+                if cell is not None:
+                    self.poly_add(cell)
+                return
             if cell is not None:
                 self._area_drag = {"view": view, "a": cell}
                 self.area = (cell[0], cell[1], cell[0], cell[1])
@@ -3617,7 +3729,14 @@ class App:
         if self.chat_open:
             self.chat_key(win, key, mods)
             return
+        if key == glfw.KEY_BACKSPACE and action == glfw.PRESS and self.tool == "area" and self.poly \
+                and self.editing and not self.is_player:
+            self.poly_undo()
+            return
         if key in (glfw.KEY_ENTER, glfw.KEY_KP_ENTER) and action == glfw.PRESS and self.numfield is None:
+            if self.tool == "area" and self.poly_on and self.poly and self.editing and not self.is_player:
+                self.build_poly()
+                return
             if self.tool == "area" and self.area is not None and self.editing and not self.is_player:
                 self.build_area()
                 return
@@ -3961,6 +4080,13 @@ class App:
         if self.pasting and self.clipboard and self.hover is not None:
             for q, ok in self.scene.paste_spots(self.clipboard, self.hover):
                 marks.append((q.rect(), (0.3, 1.0, 0.45) if ok else (1.0, 0.35, 0.3)))
+        if self.poly and self.tool == "area":
+            pts = list(self.poly)
+            show = pts + ([self.hover] if self.hover is not None and self.hover != pts[-1] else [])
+            for c in self.poly_outline(show, close=False)[:AREA_MAX]:
+                marks.append(((c[0], c[1], c[0] + 1, c[1] + 1), (0.35, 0.8, 1.0)))
+            for c in pts:
+                marks.append(((c[0], c[1], c[0] + 1, c[1] + 1), (1.0, 0.9, 0.35)))
         if self.area is not None:
             x0, z0, x1, z1 = self.area
             marks.append(((x0, z0, x1 + 1, z1 + 1), (0.35, 0.8, 1.0)))

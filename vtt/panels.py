@@ -200,17 +200,36 @@ def _area_bar(ui, app, W, H):
     area = getattr(app, "area", None)
     mid0, mid1 = LEFT_W, W - RIGHT_W
     label = BUILD_PALETTE[app.build_kind][1] if app.build_kind in BUILD_PALETTE else KINDS[app.build_kind]["label"]
+    if getattr(app, "poly_on", False):
+        n = len(getattr(app, "poly", ()))
+        msg = (f"Contorno de {label}: {n} ponto(s). Clique nos cantos; Enter fecha e constrói, Backspace volta um."
+               if n else f"Contorno de {label}: clique nos cantos da forma.")
+        bw = min(max(ui.text_width(msg) + 28, 760), mid1 - mid0 - 20)
+        bx = mid0 + (mid1 - mid0 - bw) / 2
+        ui.rect(bx, 120, bw, 70, (0.06, 0.065, 0.09, 0.92))
+        ui.text(bx + 14, 126, ui.fit_text(msg, bw - 28), TEXT)
+        ui.button("poly:floor", bx + 12, 154, 150, 26, "Piso dentro", center=True,
+                  active=getattr(app, "poly_floor", True), on_click=getattr(app, "toggle_poly_floor", None))
+        ui.button("poly:roof", bx + 170, 154, 150, 26, "Teto em cima", center=True,
+                  active=getattr(app, "poly_roof", False), on_click=getattr(app, "toggle_poly_roof", None))
+        ui.button("poly:build", bx + 328, 154, 170, 26, "Construir (Enter)", center=True, active=bool(n),
+                  on_click=getattr(app, "build_poly", None))
+        ui.button("poly:off", bx + 506, 154, 150, 26, "Sair do contorno", center=True,
+                  on_click=getattr(app, "toggle_poly", None))
+        return
     if area is None:
         msg = f"Tipo: {label}. Arraste no tabuleiro pra marcar a área."
-        bw = min(ui.text_width(msg) + 28, mid1 - mid0 - 20)
+        bw = min(ui.text_width(msg) + 28 + 110, mid1 - mid0 - 20)
         bx = mid0 + (mid1 - mid0 - bw) / 2
         ui.rect(bx, 122, bw, 30, (0.06, 0.065, 0.09, 0.9))
-        ui.text(bx + 14, 122 + (30 - ui.line_h) / 2, ui.fit_text(msg, bw - 28), TEXT)
+        ui.text(bx + 14, 122 + (30 - ui.line_h) / 2, ui.fit_text(msg, bw - 140), TEXT)
+        ui.button("poly:on", bx + bw - 106, 124, 100, 26, "Contorno", center=True,
+                  on_click=getattr(app, "toggle_poly", None))
         return
     wd, dp = area[2] - area[0] + 1, area[3] - area[1] + 1
     msg = f"{wd} x {dp} = {wd * dp} células de {label}"
     tw = ui.text_width(msg)
-    bw = min(max(tw + 28 + 2 * 130 + 8 + 12, 670), mid1 - mid0 - 20)
+    bw = min(max(tw + 28 + 2 * 130 + 8 + 12, 770), mid1 - mid0 - 20)
     bx = mid0 + (mid1 - mid0 - bw) / 2
     ui.rect(bx, 120, bw, 36 + 34, (0.06, 0.065, 0.09, 0.92))
     ui.button("area:hollow", bx + 12, 160, 170, 26, "Só o contorno (sala)", center=True,
@@ -219,6 +238,7 @@ def _area_bar(ui, app, W, H):
               on_click=getattr(app, "erase_area", None))
     ui.button("area:room", bx + 348, 160, 150, 26, "Sala completa", center=True,
               on_click=getattr(app, "build_room", None))
+    ui.button("poly:on", bx + 664, 160, 90, 26, "Contorno", center=True, on_click=getattr(app, "toggle_poly", None))
     ui.button("area:line", bx + 506, 160, 150, 26, ("Forma: retângulo", "Forma: diagonal \\", "Forma: diagonal /")[
         getattr(app, "area_line", 0)], center=True, active=getattr(app, "area_line", 0) != 0,
         on_click=getattr(app, "cycle_area_line", None))
