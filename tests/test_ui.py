@@ -2672,3 +2672,18 @@ def test_build_poly_walls_floor_roof():
     kinds = [p.kind for p in a.scene.props]
     assert n == 20 and kinds.count("wall") == 20 and kinds.count("floor") == 35 and kinds.count("ceiling") == 35
     assert a.poly == ()
+
+
+def test_build_poly_path_makes_colored_floor():
+    import main
+    a = object.__new__(main.App)
+    a.scene = Scene()
+    a.say = lambda *x, **k: None
+    a.snap = lambda: None
+    a.commit = lambda b: None
+    a.build_kind = "wall"
+    a.poly = ((0, 0), (8, 0))
+    a.poly_open, a.poly_w = True, 3
+    a.paint_color = lambda: (0.4, 0.3, 0.2)
+    n = main.App.build_poly.__wrapped__(a)
+    assert n > 9 and all(p.kind == "floor" and tuple(p.color) == (0.4, 0.3, 0.2) for p in a.scene.props)

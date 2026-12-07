@@ -394,3 +394,12 @@ def test_poly_contour_and_fill():
     assert A.poly_inside(tri) and all(x + z < 8 for x, z in A.poly_inside(tri))
     assert A.poly_outline([(2, 2)], False) == [(2, 2)]
     assert A.poly_inside([(0, 0), (3, 0)]) == []
+
+
+def test_widen_cells_for_roads():
+    import main
+    line = [(x, 5) for x in range(10)]
+    w1 = main.App.widen_cells(line, 1)
+    assert set(w1) == set(line)
+    w3 = main.App.widen_cells(line, 3)
+    assert {(4, 4), (4, 6)} <= set(w3) and (4, 7) not in w3 and len(w3) > len(w1)

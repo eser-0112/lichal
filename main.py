@@ -2609,6 +2609,29 @@ class App:
     poly = ()          # pontos (células) clicados
     poly_floor = True
     poly_roof = False
+    poly_open = False  # modo Caminho: linha aberta (estrada, rio) com largura, feita de chão na cor escolhida
+    poly_w = 3
+
+    def toggle_poly_open(self):
+        self.poly_open = not self.poly_open
+
+    def set_poly_w(self, delta):
+        self.poly_w = max(1, min(15, self.poly_w + delta))
+
+    @staticmethod
+    def widen_cells(cells, w):
+        """Engorda uma linha de células até a largura `w` (em casas), com pontas arredondadas."""
+        r = w / 2.0
+        k = int(r) + 1
+        out, seen = [], set()
+        for (x, z) in cells:
+            for dx in range(-k, k + 1):
+                for dz in range(-k, k + 1):
+                    c = (x + dx, z + dz)
+                    if c not in seen and dx * dx + dz * dz <= r * r:
+                        seen.add(c)
+                        out.append(c)
+        return out
 
     def toggle_poly(self):
         self.poly_on = not self.poly_on
@@ -2680,6 +2703,17 @@ class App:
         if len(pts) < 2:
             self.say("Marque pelo menos 2 pontos", 2.5)
             return 0
+        if self.poly_open:
+            cells = self.widen_cells(self.poly_outline(pts, False), self.poly_w)
+            if len(cells) > AREA_MAX:
+                self.say(f"Caminho grande demais. O limite é {AREA_MAX}", 4.0)
+                return 0
+            before = self.snap()
+            made = self.scene.add_props_bulk(cells, "floor", color=tuple(self.paint_color()))
+            self.commit(before)
+            self.say(f"Caminho: {len(made)} célula(s) de chão", 3.0)
+            self.poly = ()
+            return len(made)
         close = len(pts) >= 3
         edge = self.poly_outline(pts, close)
         inside = self.poly_inside(pts) if close else []
@@ -4083,7 +4117,10 @@ class App:
         if self.poly and self.tool == "area":
             pts = list(self.poly)
             show = pts + ([self.hover] if self.hover is not None and self.hover != pts[-1] else [])
-            for c in self.poly_outline(show, close=False)[:AREA_MAX]:
+            line = self.poly_outline(show, close=False)
+            if self.poly_open:
+                line = self.widen_cells(line, self.poly_w)
+            for c in line[:AREA_MAX]:
                 marks.append(((c[0], c[1], c[0] + 1, c[1] + 1), (0.35, 0.8, 1.0)))
             for c in pts:
                 marks.append(((c[0], c[1], c[0] + 1, c[1] + 1), (1.0, 0.9, 0.35)))

@@ -9,7 +9,7 @@ Esta é a **V2**. A próxima versão grande vem quando a parte gráfica for melh
 
 Com uv, sem mexer em pip nem venv:
 
-    uv run --with moderngl --with glfw --with numpy --with pillow main.py
+    uv run --with moderngl --with glfw --with numpy --with pillow --with pypdfium2 main.py
 
 Ou com venv:
 
@@ -484,3 +484,5 @@ Se o seu computador estiver sem rede ao entrar numa sala, a mensagem de erro ago
 
 ### Contorno (paredes e pisos por pontos)
 Na ferramenta Área, o botão **Contorno** deixa você clicar vários pontos em vez de arrastar um retângulo: o Lichal liga os pontos em ordem com o tipo escolhido (parede, cerca, porta...) e fecha o último no primeiro. **Piso dentro** e **Teto em cima** preenchem o interior da forma (qualquer formato, não só retângulo). Enter constrói, Backspace volta um ponto, Esc cancela. Tudo é desfeito com um único Ctrl+Z.
+
+**Caminho (estrada, rio, trilha):** dentro do Contorno, o botão **Caminho** troca a forma fechada por uma linha aberta: você clica os pontos por onde ela passa e o Lichal faz chão, na cor escolhida, com a largura que você definir (botões − e +, de 1 a 15 casas, pontas arredondadas). Pinte de azul pra rio, marrom pra trilha, cinza pra rua. Enter constrói, num único Ctrl+Z.

@@ -206,12 +206,22 @@ def _area_bar(ui, app, W, H):
                if n else f"Contorno de {label}: clique nos cantos da forma.")
         bw = min(max(ui.text_width(msg) + 28, 760), mid1 - mid0 - 20)
         bx = mid0 + (mid1 - mid0 - bw) / 2
+        opn = getattr(app, "poly_open", False)
+        if opn:
+            msg = f"Caminho de chão na cor escolhida, {getattr(app, 'poly_w', 3)} casa(s) de largura: {n} ponto(s). Enter constrói."
         ui.rect(bx, 120, bw, 70, (0.06, 0.065, 0.09, 0.92))
         ui.text(bx + 14, 126, ui.fit_text(msg, bw - 28), TEXT)
-        ui.button("poly:floor", bx + 12, 154, 150, 26, "Piso dentro", center=True,
-                  active=getattr(app, "poly_floor", True), on_click=getattr(app, "toggle_poly_floor", None))
-        ui.button("poly:roof", bx + 170, 154, 150, 26, "Teto em cima", center=True,
-                  active=getattr(app, "poly_roof", False), on_click=getattr(app, "toggle_poly_roof", None))
+        ui.button("poly:path", bx + 664, 154, 90, 26, "Caminho", center=True, active=opn,
+                  on_click=getattr(app, "toggle_poly_open", None))
+        if opn:
+            ui.button("poly:w-", bx + 12, 154, 34, 26, "-", center=True, on_click=lambda: app.set_poly_w(-1))
+            ui.text(bx + 54, 154 + (26 - ui.line_h) / 2, f"Largura {getattr(app, 'poly_w', 3)}", TEXT)
+            ui.button("poly:w+", bx + 150, 154, 34, 26, "+", center=True, on_click=lambda: app.set_poly_w(1))
+        else:
+            ui.button("poly:floor", bx + 12, 154, 150, 26, "Piso dentro", center=True,
+                      active=getattr(app, "poly_floor", True), on_click=getattr(app, "toggle_poly_floor", None))
+            ui.button("poly:roof", bx + 170, 154, 150, 26, "Teto em cima", center=True,
+                      active=getattr(app, "poly_roof", False), on_click=getattr(app, "toggle_poly_roof", None))
         ui.button("poly:build", bx + 328, 154, 170, 26, "Construir (Enter)", center=True, active=bool(n),
                   on_click=getattr(app, "build_poly", None))
         ui.button("poly:off", bx + 506, 154, 150, 26, "Sair do contorno", center=True,
