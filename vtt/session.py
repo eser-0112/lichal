@@ -255,6 +255,20 @@ class HostSession:
             self.poke()
         elif kind == "spawn":
             self._spawn(peer, msg, scene)
+        elif kind == "use":
+            try:
+                cell = (int(msg["cell"][0]), int(msg["cell"][1]))
+            except (KeyError, TypeError, ValueError, IndexError):
+                return
+            if self.lock_all or peer.locked:
+                peer.send({"t": "notice", "msg": "O mestre travou a mesa."})
+                return
+            prop = next((q for q in scene._index().get(cell, ()) if q.target and not q.hidden), None)
+            if prop is not None:
+                what = scene.use_prop(prop)
+                if what:
+                    self.notices.append(f"{peer.name} usou {prop.label.lower()}: algo {what}")
+                    self.poke()
         elif kind == "delete":
             try:
                 uid = int(msg["uid"])
@@ -634,6 +648,9 @@ class ClientSession:
 
     def request_delete(self, uid):
         self.client.send({"t": "delete", "uid": int(uid)})
+
+    def request_use(self, cell):
+        self.client.send({"t": "use", "cell": [int(cell[0]), int(cell[1])]})
 
     def send_fx(self, k, **data):
         self.client.send(dict(data, t="fx", k=k))

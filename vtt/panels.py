@@ -505,6 +505,10 @@ def _card_items(app):
                                    getattr(app, "toggle_light_bare", None))))
         elif k == "text":
             items += [("slider", 0, "Tamanho", 0.5, 4.0)]
+        if k not in ("floor", "ceiling", "image", "slab"):
+            items.append(("btn2", ("sel:target", "Gatilho: ligado" if p.target else "Ligar a...",
+                                   getattr(app, "begin_target", None)),
+                          ("sel:untarget", "Soltar ligação", getattr(app, "clear_target", None))))
         if k in ("ceiling", "slab"):
             items.append(("slider", "elev", "Altura do teto" if k == "ceiling" else "Altura do andar", 0.5, 60.0))
         elif k not in ("image", "text"):

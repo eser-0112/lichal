@@ -403,3 +403,29 @@ def test_widen_cells_for_roads():
     assert set(w1) == set(line)
     w3 = main.App.widen_cells(line, 3)
     assert {(4, 4), (4, 6)} <= set(w3) and (4, 7) not in w3 and len(w3) > len(w1)
+
+
+def test_trigger_use_prop():
+    sc = Scene()
+    door = sc.add_prop((5, 5), kind="door")
+    wall = sc.add_prop((8, 8), kind="wall")
+    lamp = sc.add_prop((2, 2), kind="light")
+    lever = sc.add_prop((0, 0), kind="box")
+    lever.target = "5,5"
+    assert sc.use_prop(lever) == "abriu" and door.open
+    assert sc.use_prop(lever) == "fechou" and not door.open
+    lever.target = "8,8"
+    wall.hidden = True
+    assert sc.use_prop(lever) == "surgiu" and not wall.hidden
+    lever.target = "2,2"
+    assert sc.use_prop(lever) == "apagou" and not lamp.on
+    lever.target = "x"
+    assert sc.use_prop(lever) == ""
+    lever.target = "9,9"
+    assert sc.use_prop(lever) == ""                      # nada na célula
+    # rede: jogador vê que dá pra clicar, mas não o alvo
+    lever.target = "5,5"
+    pub = sc.public_dict()
+    assert [p["target"] for p in pub["props"] if p["target"]] == ["?"]
+    from vtt.scene import Prop
+    assert Prop.from_dict(lever.to_dict()).target == "5,5" and lever.copy().target == "5,5"

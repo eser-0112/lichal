@@ -95,6 +95,7 @@ class App:
     single = None          # trava de janela única (vtt/single.py)
     build_yaw = 0.0
     area_hollow = False
+    _target_wait = False  # esperando clicar na célula que o gatilho selecionado vai controlar
     _attach_wait = False  # esperando clicar no token que vai carregar o selecionado
     _attach_sit = False   # esse "carregar" é de montaria (sentar), não de colar encolhido
     _ruler = None        # medição da régua em andamento
@@ -2102,7 +2103,9 @@ class App:
 
     def cancel(self):
         """Esc / clique curto com o botão direito: desfaz o que estiver "armado"."""
-        if self._attach_wait:
+        if self._target_wait:
+            self._target_wait = False
+        elif self._attach_wait:
             self._attach_wait = False
         elif self._ruler is not None or self._pen is not None:
             if self._ruler is not None and self._ruler["active"]:
@@ -3071,6 +3074,51 @@ class App:
         self.commit(before)
 
     @host_only
+    @host_only
+    def begin_target(self):
+        """Objeto selecionado vira gatilho: o próximo clique numa célula escolhe o que ele controla."""
+        if self.sel_prop is None or self.sel_prop.kind in ("floor", "ceiling", "image"):
+            self.say("Selecione a alavanca/botão (uma caixa, modelo...) primeiro", 3.0)
+            return
+        self._target_wait = True
+        self.say("Clique no objeto que ele controla: porta, luz, parede secreta... (Esc cancela)", 6.0)
+
+    def _target_click(self, view, mx, my):
+        self._target_wait = False
+        cell = self.pick(view, mx, my)[1]
+        p = self.sel_prop
+        if cell is None or p is None:
+            return
+        if cell in p.cells():
+            self.say("Escolha outra célula, não a do próprio gatilho", 3.0)
+            return
+        before = self.snap()
+        p.target = f"{cell[0]},{cell[1]}"
+        self.commit(before)
+        self.say(f"Ligado à célula {cell[0]}, {cell[1]}. No modo Jogar, clicar nele aciona", 4.0)
+
+    @host_only
+    def clear_target(self):
+        p = self.sel_prop
+        if p is None or not p.target:
+            return
+        before = self.snap()
+        p.target = ""
+        self.commit(before)
+        self.say("Ligação removida", 2.0)
+
+    def use_trigger(self, prop):
+        """Clicou num gatilho no modo Jogar (mestre age direto; jogador pede pro mestre)."""
+        if self.is_player:
+            self.net.request_use(prop.cell)
+            return
+        before = self.snap()
+        what = self.scene.use_prop(prop)
+        self.commit(before)
+        if self.is_host:
+            self.net.poke()
+        self.say(f"Algo {what}" if what else "Nada aconteceu", 2.0)
+
     def begin_attach(self, sit=False):
         """Token selecionado vira carona: o próximo clique num token escolhe quem o carrega."""
         if self.selected is None:
@@ -3211,6 +3259,8 @@ class App:
             self.open_link_of(tok if tok is not None else prop)
         elif tok is not None:
             self.selected = None if tok is self.selected else tok
+        elif prop is not None and prop.target:
+            self.use_trigger(prop)
         elif prop is not None and prop.link:
             # link de objeto: o 1º clique mostra o endereço, o 2º (em até 6 s) abre
             now = time.time()
@@ -3270,7 +3320,9 @@ class App:
                     self.say("Célula ocupada", 2.0)
             elif not self.editing:
                 # modo Jogar: o mapa não se seleciona; só dá pra abrir/fechar portas
-                if prop is not None and prop.kind == "door":
+                if prop is not None and prop.target:
+                    self.use_trigger(prop)
+                elif prop is not None and prop.kind == "door":
                     if not self.scene.toggle_door(prop):
                         self.say("Tem alguém no caminho da porta", 2.0)
                 else:
@@ -3327,6 +3379,9 @@ class App:
 
     # ------------------------------------------------------------ callbacks do GLFW
     def _left_down(self, view, mx, my, mods):
+        if self._target_wait and not self.is_player:
+            self._target_click(view, mx, my)
+            return
         if self._attach_wait and not self.is_player:
             self._attach_click(view, mx, my)
             return
@@ -4114,6 +4169,10 @@ class App:
         if self.pasting and self.clipboard and self.hover is not None:
             for q, ok in self.scene.paste_spots(self.clipboard, self.hover):
                 marks.append((q.rect(), (0.3, 1.0, 0.45) if ok else (1.0, 0.35, 0.3)))
+        sp = self.sel_prop
+        if sp is not None and sp.target and self.editing and not self.is_player:
+            tx, tz = (int(v) for v in sp.target.split(","))
+            marks.append(((tx, tz, tx + 1, tz + 1), (1.0, 0.55, 0.9)))
         if self.poly and self.tool == "area":
             pts = list(self.poly)
             show = pts + ([self.hover] if self.hover is not None and self.hover != pts[-1] else [])

@@ -240,6 +240,15 @@ LIGHT_HEIGHT = 1.25
 TEXT_HEIGHT = 1.9  # altura em que o texto flutua
 
 
+def _clean_target(v):
+    """Gatilho válido ("x,z" com dois inteiros) ou "" (sem ligação)."""
+    try:
+        x, z = str(v).split(",")
+        return f"{int(x)},{int(z)}"
+    except (ValueError, TypeError):
+        return ""
+
+
 def _clamp(v, lo, hi):
     return max(lo, min(hi, v))
 
@@ -324,6 +333,7 @@ class Prop:
     tok_uid: int = 0        # kind "model" vivo: uid do token que o acompanha
     win: bool = False       # kind "wall": janela (parede com um vão no meio; bloqueia como parede)
     bare: bool = False      # kind "light": só a luz, sem tocha (o mestre vê um ponto no modo de construção)
+    target: str = ""        # gatilho ("x,z"): quem clicar neste objeto abre/fecha, liga/desliga ou revela/esconde o que está nessa célula
 
     @property
     def info(self):
@@ -504,7 +514,7 @@ class Prop:
         return Prop(self.cell, tuple(self.size), tuple(self.color), self.kind, self.orient, self.open,
                     self.text, self.link, self.radius, self.on, self.flicker, self.double, self.swing,
                     self.hidden, self.image, self.ppc, self.px_w, self.px_h, self.elev, self.model, self.mscale,
-                    self.yaw, self.flip, self.glow, tuple(self.glow_color), self.font, self.tex, self.alive, win=self.win, bare=self.bare)
+                    self.yaw, self.flip, self.glow, tuple(self.glow_color), self.font, self.tex, self.alive, win=self.win, bare=self.bare, target=self.target)
 
     def to_dict(self):
         return {
@@ -517,6 +527,7 @@ class Prop:
             "model": self.model, "mscale": self.mscale, "yaw": self.yaw, "flip": self.flip,
             "font": self.font, "tex": self.tex, "glow": self.glow, "glow_color": list(self.glow_color),
             "alive": self.alive, "tok_uid": self.tok_uid, "win": self.win, "bare": self.bare,
+            "target": self.target,
         }
 
     @staticmethod
@@ -557,6 +568,7 @@ class Prop:
             tok_uid=int(d.get("tok_uid", 0) or 0),
             win=bool(d.get("win", False)) and kind == "wall",
             bare=bool(d.get("bare", False)) and kind == "light",
+            target=_clean_target(d.get("target", "")),
         )
 
 
@@ -1739,6 +1751,30 @@ class Scene:
         n = 3 if prop.double else 2
         prop.swing = (prop.swing + 1) % n
 
+    def use_prop(self, prop):
+        """Clique num gatilho (alavanca, botão, baú...): age em tudo que está na célula ligada. Porta abre/fecha,
+        luz liga/desliga, o resto aparece/some pros jogadores (porta secreta, armadilha, ponte). Devolve o que fez."""
+        t = _clean_target(prop.target)
+        if not t:
+            return ""
+        cell = _cell(tuple(int(v) for v in t.split(",")))
+        hit = [q for q in self._index().get(cell, ()) if q is not prop]
+        if not hit:
+            return ""
+        what = ""
+        for q in hit:
+            if q.kind == "door":
+                if self.toggle_door(q):
+                    what = what or ("abriu" if q.open else "fechou")
+            elif q.kind == "light" or q.glow > 0:
+                q.on = not q.on
+                what = what or ("acendeu" if q.on else "apagou")
+            else:
+                q.hidden = not q.hidden
+                what = what or ("surgiu" if not q.hidden else "sumiu")
+        prop.flip = 0 if prop.flip else 1                 # a alavanca vira de lado
+        return what
+
     def toggle_door(self, prop):
         """Abre/fecha. Não fecha com alguém no meio."""
         if prop.kind != "door":
@@ -1852,6 +1888,8 @@ class Scene:
             if not str(item.get("link", "")).lower().startswith(("http://", "https://")):
                 item["link"] = ""
             item.pop("hidden", None)
+            if item.get("target"):
+                item["target"] = "?"                # o jogador só precisa saber que dá pra clicar, não o que muda
         return d
 
     def image_paths(self, data=None):
