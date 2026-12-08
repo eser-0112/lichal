@@ -1,0 +1,7 @@
+{
+  "name": "Espelho",
+  "version": "1.0",
+  "author": "Lichal",
+  "min_version": "1",
+  "description": "Coloca espelhos no mapa: vidro claro com moldura (ouro, madeira, prata ou ébano), de 1 a 6 casas de largura, no chão ou na parede."
+}

@@ -508,3 +508,57 @@ def test_fichas_window_draws_with_and_without_items(tmp_path):
     w.pan(1, 0)
     w.go_page(1)
     _draw_all(w)
+
+
+def test_espelho_mod_places_three_stacked_boxes_both_axes(tmp_path):
+    from vtt.mods import ModAPI
+    from vtt.scene import Scene
+    esp = load("espelho")
+    s = Scene()
+    s.props = []
+    s.tokens = []
+
+    class App:
+        is_player = False
+        scene = s
+        camera = types.SimpleNamespace(target=(10.5, 0.0, 10.5))
+
+        def snap(self):
+            return {"scene": s.snapshot()}
+
+        def commit(self, before, key=None):
+            return True
+
+        def say(self, t, secs=0):
+            pass
+
+    app = App()
+    api = ModAPI(types.SimpleNamespace(app=app, data_dir=str(tmp_path)), types.SimpleNamespace(id="espelho", folder=str(tmp_path), data={}))
+    g = esp.build(3, 1.8, "x", 0.5, 1)
+    assert len(g) == 3 and api.place_props(g, origin=(2, 2)) == 3
+    ys = sorted((round(p.elev, 3), round(p.size[1], 3)) for p in s.props)
+    assert ys[0] == (0.5, 0.1) and abs(ys[1][0] - 0.6) < 1e-6 and abs(ys[1][1] - 1.6) < 1e-6 and abs(ys[2][0] - 2.2) < 1e-6
+    assert all(p.size[0] == 3.0 and p.size[2] < 0.2 for p in s.props)
+    assert tuple(s.props[1].color) == esp.GLASS
+    assert api.place_props(esp.build(9, 9, "z", 0.0, 0), origin=(10, 2)) == 3       # limita em 6 x 3 m
+    z = [p for p in s.props if p.size[2] == 6.0]
+    assert len(z) == 3 and all(abs(p.size[0] - p.size[0]) < 1 and p.size[0] < 0.2 for p in z)
+    assert max(p.elev + p.size[1] for p in z) <= 3.0 + 1e-6
+
+
+def test_espelho_panel_draws_and_persists(tmp_path):
+    mm, app, st = manager(str(tmp_path), player=False)
+    mm.start()
+    mm.approve("espelho")
+    p = mm.get("espelho").api.overlay
+    p.step("w", 2, 1, 6)
+    p.step("h", 0.4, 0.8, 3.0)
+    p.cycle_frame()
+    p.flip_axis()
+    _draw_all(p)
+    assert (p.w, p.h, p.frame, p.axis) == (4, 2.2, 1, "z")
+    mm2, _a, _s = manager(str(tmp_path), player=False)
+    mm2.start()
+    mm2.approve("espelho")
+    q = mm2.get("espelho").api.overlay
+    assert (q.w, q.h, q.frame, q.axis) == (4, 2.2, 1, "z")

@@ -436,6 +436,9 @@ Na pasta do programa (fish):
 - O campo "Giro de cada peça" de um grupo define o ângulo de cada peça no lugar dela (não gira o grupo em volta do centro: as posições são sempre em casinhas inteiras).
 - Inclinação em x/z continua não existindo.
 
+## Espelho (mod)
+Mod `espelho`: coloca um espelho como peça do mapa (moldura em cima e embaixo, vidro claro no meio), de 1 a 6 casas, 0,8 a 3 m de altura, ao longo de X ou Z, com a base a uma altura do chão (0 = no chão; mais alto = pendurado). Molduras: ouro, madeira, prata e ébano. É decorativo: não reflete a cena, então não pesa no FPS. Ctrl+Z desfaz o espelho inteiro.
+
 ## Câmeras (mod)
 Mod `cameras`: enquadre a vista (3D e 2D), "Salvar vista atual" e ela vira uma câmera com nome; "Ver" volta ao enquadramento, "Atualizar" regrava, "Voltar à vista de antes" desfaz o salto. É só a vista de quem usa (mestre ou jogador), não viaja pela rede.
 
