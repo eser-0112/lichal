@@ -1042,6 +1042,32 @@ class App:
         self.commit(before, key=("size", id(p), axis))
 
     @host_only
+    @host_only
+    def nudge_selected(self, right=0, away=0, dy=0.0):
+        """Alt+setas: move os objetos selecionados 1 casa (Shift: 5) pra direita/pra frente da câmera, e Alt+PgUp/PgDn
+        sobe/desce 0,25 (Shift: 1). Os eixos acompanham a câmera: "pra frente" é o lado do mundo mais perto do olhar."""
+        props = [q for q in self.props_selected() if q in self.scene.props]
+        if not props:
+            return
+        f = self.camera.forward_h
+        fx, fz = float(f[0]), float(f[2])
+        if abs(fx) >= abs(fz):
+            fwd = (1 if fx > 0 else -1, 0)
+        else:
+            fwd = (0, 1 if fz > 0 else -1)
+        rgt = (-fwd[1], fwd[0])                  # direita de quem olha em `fwd` (vista de cima, z pra baixo)
+        dx, dz = rgt[0] * right + fwd[0] * away, rgt[1] * right + fwd[1] * away
+        before = self.snap()
+        if dx or dz:
+            if not self.scene.move_group(props, [q.cell for q in props], dx, dz):
+                self.say("Não cabe: tem algo no caminho", 1.5)
+                return
+        if dy:
+            for q in props:
+                q.elev = max(0.0, min(ELEV_MAX, round(q.elev + dy, 3)))
+                self.scene.sync_alive(q)
+        self.commit(before, key=("nudge", "keys"))
+
     def resize_selected(self, dx=0.0, dy=0.0, dz=0.0):
         if self.sel_group:
             props = self.group_props()
@@ -3906,6 +3932,15 @@ class App:
         if self.selected is not None and not self._ctrl(mods) and key in (glfw.KEY_PAGE_UP, glfw.KEY_PAGE_DOWN):
             self.nudge_token_scale((0.1 if key == glfw.KEY_PAGE_UP else -0.1) * (5 if mods & glfw.MOD_SHIFT else 1))  # tamanho do token (repete)
             return
+        # mover o objeto selecionado com Alt + setas / PgUp / PgDn (repete ao segurar)
+        if (self.sel_prop is not None or self.sel_group) and mods & glfw.MOD_ALT and self.editing \
+                and not self.is_player and action != glfw.RELEASE:
+            n = 5 if mods & glfw.MOD_SHIFT else 1
+            moves = {glfw.KEY_RIGHT: (n, 0, 0), glfw.KEY_LEFT: (-n, 0, 0), glfw.KEY_UP: (0, n, 0),
+                     glfw.KEY_DOWN: (0, -n, 0), glfw.KEY_PAGE_UP: (0, 0, 0.25 * n), glfw.KEY_PAGE_DOWN: (0, 0, -0.25 * n)}
+            if key in moves:
+                self.nudge_selected(*moves[key])
+                return
         # redimensionar o objeto selecionado (repete ao segurar)
         if self.sel_prop is not None and not self._ctrl(mods):
             k = 0.5 if mods & glfw.MOD_SHIFT else 0.25

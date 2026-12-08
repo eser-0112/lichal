@@ -492,3 +492,6 @@ Selecione qualquer objeto (uma caixa, um modelo 3D de alavanca...) e use **Ligar
 
 ### Cor do topo
 Selecione caixa, parede, chão, laje, teto ou relevo e use **Topo na cor escolhida**: só a face de cima ganha essa cor (grama sobre terra, neve sobre pedra, telhado vermelho numa parede...). **Tirar cor do topo** desfaz. Peças com cor de topo não se unem com as vizinhas ("Unir em peça única") e a cor de topo só aparece no 3D por enquanto.
+
+### Mover com o teclado
+Com um objeto (ou vários) selecionado: **Alt + setas** move 1 casa, **Alt + PgUp/PgDn** sobe/desce 0,25 (Shift multiplica por 5). As setas acompanham a câmera: "seta pra cima" empurra pra frente de quem olha, não pro norte do mapa. Sem Alt, as setas continuam redimensionando.

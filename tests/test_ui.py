@@ -2707,3 +2707,25 @@ def test_top_color_only_on_top_faces_and_blocks_merge():
     merged, rest = merge_boxes([a, b])
     assert rest == [b] and Prop.from_dict(b.to_dict()).top == (0.2, 0.9, 0.1) and b.copy().top == b.top
     assert Prop.from_dict(Prop((0, 0), kind="plant").to_dict()).top == ()
+
+
+def test_nudge_selected_follows_camera_and_lifts():
+    import main
+    a = object.__new__(main.App)
+    a.scene = Scene()
+    a.say = lambda *x, **k: None
+    a.snap = lambda: None
+    a.commit = lambda b, key=None: None
+    a.sel_group = []
+    box = a.scene.add_prop((10, 10), kind="box")
+    a.sel_prop = box
+    a.camera = type("C", (), {"forward_h": np.array([0.0, 0.0, -1.0])})()   # olha pro -z
+    main.App.nudge_selected.__wrapped__(a, right=2, away=1)
+    assert box.cell == (12, 9)
+    a.camera.forward_h = np.array([1.0, 0.0, 0.0])                            # olha pro +x: direita é +z
+    main.App.nudge_selected.__wrapped__(a, right=1, away=3)
+    assert box.cell == (15, 10)
+    main.App.nudge_selected.__wrapped__(a, dy=0.5)
+    assert abs(box.elev - 0.5) < 1e-6
+    main.App.nudge_selected.__wrapped__(a, dy=-9)
+    assert box.elev == 0.0
