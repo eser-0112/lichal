@@ -657,6 +657,7 @@ class Renderer:
         self.vao_blit = ctx.vertex_array(self.p_blit, [])
         self.max_lights = MAX_LIGHTS      # qualidade das luzes: quantas entram no desenho (as mais perto do foco)
         self.light_cap = 99.0             # alcance máximo usado no desenho (luz de alcance maior é encurtada)
+        self._pfbo = None            # janelinha de câmera ao vivo (PiP)
         self._sfbo = None            # alvo menor do 3D quando a resolução está abaixo de 100%
         self.p_snow = ctx.program(vertex_shader=SNOW_VS, fragment_shader=SNOW_FS)
 
@@ -1161,6 +1162,44 @@ class Renderer:
         tex.use(0)
         self._set(self.p_blit, "tex", 0)
         self.vao_blit.render(moderngl.TRIANGLES, vertices=3)
+
+    def render_pip(self, rect, camera, scene, env, refresh=True, size=(384, 216)):
+        """Câmera ao vivo numa janelinha: desenha o 3D visto por `camera` numa imagem pequena (só quando `refresh`;
+        senão reaproveita a última) e a estica em `rect` (x, y, w, h) na tela."""
+        ctx = self.ctx
+        x, y, w, h = (int(v) for v in rect)
+        if self._pfbo is None or self._pfbo[0] != tuple(size):
+            self._release_pfbo()
+            tex = ctx.texture(tuple(size), 4)
+            tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
+            tex.repeat_x = tex.repeat_y = False
+            depth = ctx.depth_renderbuffer(tuple(size))
+            self._pfbo = (tuple(size), tex, depth, ctx.framebuffer([tex], depth))
+            refresh = True
+        _size, tex, _depth, fbo = self._pfbo
+        if refresh:
+            prev, was = ctx.fbo, self.editing
+            fbo.use()
+            self.editing = False                          # sem pontinhos de luz e marcas do modo de construção
+            camera.aspect = size[0] / size[1]
+            try:
+                self.render(scene, camera, env, None, None, 0.0, rect=(0, 0, size[0], size[1]))
+            finally:
+                self.editing = was
+                prev.use()
+        ctx.viewport = (x, y, w, h)
+        ctx.disable(moderngl.DEPTH_TEST)
+        ctx.disable(moderngl.BLEND)
+        tex.use(0)
+        self._set(self.p_blit, "tex", 0)
+        self.vao_blit.render(moderngl.TRIANGLES, vertices=3)
+
+    def _release_pfbo(self):
+        if self._pfbo is not None:
+            _size, tex, depth, fbo = self._pfbo
+            for o in (fbo, tex, depth):
+                o.release()
+            self._pfbo = None
 
     def _release_sfbo(self):
         if self._sfbo is not None:

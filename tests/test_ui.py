@@ -2729,3 +2729,31 @@ def test_nudge_selected_follows_camera_and_lifts():
     assert abs(box.elev - 0.5) < 1e-6
     main.App.nudge_selected.__wrapped__(a, dy=-9)
     assert box.elev == 0.0
+
+
+def test_render_pip_draws_other_camera_into_corner_and_restores_state():
+    import numpy as np
+    from vtt.renderer import Renderer
+    from vtt.camera import OrbitCamera
+    from vtt.environment import environment
+    c = ctx()
+    r = Renderer(c, images())
+    sc = Scene.demo()
+    env = environment(15.0)
+    r.editing = True
+    cam = OrbitCamera()
+    cam.aspect = W / H
+    fbo = c.framebuffer(c.renderbuffer((W, H)), c.depth_renderbuffer((W, H)))
+    fbo.use()
+    fbo.clear(0, 0, 0, 1)
+    other = OrbitCamera()
+    other.target[:] = (0.0, 0.0, 0.0)
+    other.distance = 8.0
+    r.render_pip((W - 200, H - 120, 192, 108), other, sc, env, refresh=True, size=(192, 108))
+    img = np.frombuffer(fbo.read(components=3), dtype=np.uint8).reshape(H, W, 3)
+    assert img[:H - 130].sum() == 0 or img[H - 120:, W - 200:].sum() > 0     # desenhou no canto pedido
+    assert img[H - 110:H - 20, W - 190:W - 20].sum() > 1000
+    assert r.editing is True                                                  # o modo de construção do mestre não muda
+    r.render_pip((W - 200, H - 120, 192, 108), other, sc, env, refresh=False, size=(192, 108))   # reaproveita a imagem
+    r._release_pfbo()
+    assert r._pfbo is None

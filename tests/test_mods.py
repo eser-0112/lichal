@@ -471,6 +471,12 @@ def test_cameras_save_go_back_and_persist(tmp_path):
     assert app.camera.yaw == 0.1
     p.update(1)
     _draw_all(p)
+    got = []
+    app.set_pip = lambda v, name="": got.append((v["yaw"], name))        # núcleo novo: abre a janelinha ao vivo
+    p.live(0)
+    assert got == [(1.2, "Torre")]
+    del app.set_pip
+    p.live(0)                                                            # núcleo antigo: só avisa, não quebra
     p.remove(0)
     assert len(p.cams) == 1
     mm2, app2, _ = manager(str(tmp_path), player=False)

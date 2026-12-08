@@ -495,3 +495,6 @@ Selecione caixa, parede, chão, laje, teto ou relevo e use **Topo na cor escolhi
 
 ### Mover com o teclado
 Com um objeto (ou vários) selecionado: **Alt + setas** move 1 casa, **Alt + PgUp/PgDn** sobe/desce 0,25 (Shift multiplica por 5). As setas acompanham a câmera: "seta pra cima" empurra pra frente de quem olha, não pro norte do mapa. Sem Alt, as setas continuam redimensionando.
+
+### Câmera ao vivo
+No mod **Câmeras**, o botão **Ao vivo** de cada câmera salva abre uma janelinha no canto do 3D mostrando o que aquela câmera vê, sem mexer na sua vista (~10 quadros por segundo, pra não pesar). Dá pra vigiar um cantinho do mapa enquanto trabalha em outro. **Fechar** na janelinha encerra. Precisa do Lichal com o núcleo novo; no antigo o botão só avisa.

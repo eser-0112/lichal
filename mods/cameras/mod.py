@@ -78,6 +78,15 @@ class Panel:
             self.back = grab(self.api.app)
             apply(self.api.app, self.cams[i]["v"])
 
+    def live(self, i):
+        """Janelinha com a câmera ao vivo (só no núcleo novo; sem ele não faz nada)."""
+        app = self.api.app
+        if not hasattr(app, "set_pip"):
+            self.api.say("Essa versão do Lichal ainda não tem câmera ao vivo. Atualize.", 3.5)
+            return
+        if 0 <= i < len(self.cams):
+            app.set_pip(self.cams[i]["v"], self.cams[i]["name"])
+
     def update(self, i):
         if 0 <= i < len(self.cams):
             self.cams[i]["v"] = grab(self.api.app)
@@ -134,8 +143,9 @@ class Panel:
             ry = ly + r * rh
             ui.rect(gx, ry, iw, rh - 4, (0.1, 0.11, 0.15, 1.0))
             ui.text(gx + 8, ry + 4, ui.fit_text(self.cams[i]["name"], iw - 16), c.TEXT)
-            ui.button(f"cm:go{i}", gx + 6, ry + 22, 90, 22, "Ver", center=True, active=True, on_click=lambda i=i: self.go(i))
-            ui.button(f"cm:up{i}", gx + 100, ry + 22, 90, 22, "Atualizar", center=True, on_click=lambda i=i: self.update(i))
+            ui.button(f"cm:go{i}", gx + 6, ry + 22, 70, 22, "Ver", center=True, active=True, on_click=lambda i=i: self.go(i))
+            ui.button(f"cm:lv{i}", gx + 80, ry + 22, 84, 22, "Ao vivo", center=True, on_click=lambda i=i: self.live(i))
+            ui.button(f"cm:up{i}", gx + 168, ry + 22, 90, 22, "Atualizar", center=True, on_click=lambda i=i: self.update(i))
             ui.button(f"cm:x{i}", gx + iw - 70, ry + 22, 64, 22, "Apagar", center=True, on_click=lambda i=i: self.remove(i))
         by = y + h - 28
         ui.button("cm:pu", gx + iw - 56, by, 26, 22, "^", center=True, on_click=lambda: setattr(self, "top", max(0, self.top - 1)))

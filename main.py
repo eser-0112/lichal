@@ -95,6 +95,28 @@ class App:
     single = None          # trava de janela única (vtt/single.py)
     build_yaw = 0.0
     area_hollow = False
+    pip = None            # câmera ao vivo: {"name": str, "v": estado da vista} ou None
+    _pip_n = 0
+    PIP_W, PIP_H = 384, 216
+
+    def set_pip(self, v, name="Câmera"):
+        """Abre (ou troca) a janelinha de câmera ao vivo com a vista `v` (mesmo formato do mod Câmeras)."""
+        self.pip = {"name": str(name), "v": dict(v)}
+        self._pip_n = 0
+
+    def close_pip(self):
+        self.pip = None
+        self.renderer._release_pfbo()
+
+    def _pip_camera(self):
+        v = self.pip["v"]
+        cam = type(self.camera)()
+        cam.target[:] = v["t"]
+        cam.distance, cam.yaw, cam.pitch = float(v["d"]), float(v["yaw"]), float(v["pitch"])
+        cam.fly = bool(v.get("fly", False))
+        cam.eye[:] = v["eye"]
+        return cam
+
     _target_wait = False  # esperando clicar na célula que o gatilho selecionado vai controlar
     _attach_wait = False  # esperando clicar no token que vai carregar o selecionado
     _attach_sit = False   # esse "carregar" é de montaria (sentar), não de colar encolhido
@@ -4304,6 +4326,16 @@ class App:
             else:
                 r.render(self.scene, self.camera, env, self.hover, self.selected, dt, rect=fbrect(rc),
                          sel_prop=self.sel_prop, marks=marks)
+        self._pip_rc = None
+        if self.pip is not None and "3d" in rects:
+            rc = rects["3d"]
+            pw, ph = self.PIP_W, self.PIP_H
+            self._pip_rc = (rc[0] + rc[2] - pw - 14, rc[1] + 144, pw, ph)            # canto de cima, à direita (px da janela)
+            self._pip_n += 1
+            r.editing = False
+            r.render_pip(fbrect(self._pip_rc), self._pip_camera(), self.scene, env,
+                         refresh=(self._pip_n % 6 == 1))                            # ~10 quadros/s: não pesa
+            r.editing = bool(self.editing and not self.is_player)
         if "2d" in rects:
             rc = rects["2d"]
             self.board2d.show_terrain = self.show_terrain_2d
@@ -4323,6 +4355,15 @@ class App:
             for rx, ry, rw_, rh_ in ((x0, y0, x1 - x0, 2), (x0, y1 - 2, x1 - x0, 2),
                                      (x0, y0, 2, y1 - y0), (x1 - 2, y0, 2, y1 - y0)):
                 self.ui.rect(rx, ry, rw_, rh_, (*col, 0.9))
+        if self._pip_rc is not None:
+            px, py, pw, ph = self._pip_rc
+            bc = (0.1, 0.11, 0.16, 0.95)                 # só a barra de cima e a moldura: a imagem do 3D fica à vista
+            self.ui.rect(px - 2, py - 24, pw + 4, 24, bc)
+            self.ui.rect(px - 2, py, 2, ph + 2, bc)
+            self.ui.rect(px + pw, py, 2, ph + 2, bc)
+            self.ui.rect(px - 2, py + ph, pw + 4, 2, bc)
+            self.ui.text(px + 4, py - 21, self.ui.fit_text(f"AO VIVO  {self.pip['name']}", pw - 90), (0.95, 0.95, 1.0, 1.0))
+            self.ui.button("pip:x", px + pw - 76, py - 22, 74, 20, "Fechar", center=True, on_click=self.close_pip)
         if not self.ui_hidden:
             draw_panels(self.ui, self, ww, wh)
         elif self.dialog is None:
