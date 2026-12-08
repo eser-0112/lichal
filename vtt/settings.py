@@ -11,7 +11,7 @@ import os
 from .images import ROOT
 
 SETTINGS_FILE = os.environ.get("LICHAL_SETTINGS") or os.path.join(ROOT, "settings.json")
-DEFAULTS = {"show_fps": False, "show_msgs": True, "max_image_side": 2000, "render_scale": 1.0, "light_quality": 0, "last_character": "", "terrain_2d": True, "mods_off": [], "mods_ok": []}
+DEFAULTS = {"show_fps": False, "show_msgs": True, "max_image_side": 2000, "render_scale": 1.0, "light_quality": 0, "draw_distance": 0, "last_character": "", "terrain_2d": True, "mods_off": [], "mods_ok": []}
 
 
 class Settings:

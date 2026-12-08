@@ -498,3 +498,6 @@ Com um objeto (ou vários) selecionado: **Alt + setas** move 1 casa, **Alt + PgU
 
 ### Câmera ao vivo
 No mod **Câmeras**, o botão **Ao vivo** de cada câmera salva abre uma janelinha no canto do 3D mostrando o que aquela câmera vê, sem mexer na sua vista (~10 quadros por segundo, pra não pesar). Dá pra vigiar um cantinho do mapa enquanto trabalha em outro. **Fechar** na janelinha encerra. Precisa do Lichal com o núcleo novo; no antigo o botão só avisa.
+
+### Distância de desenho
+Na aba Ambiente, **Distância de desenho** (sem limite / longe 120 / média 70 / curta 40 casas) para de desenhar blocos e terreno muito longe da câmera. Em mapas enormes (castelo com milhares de peças) aumenta bastante o FPS; o limite nunca é menor que o zoom atual, então o que está perto nunca some. Fica salvo.

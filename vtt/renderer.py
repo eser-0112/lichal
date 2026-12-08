@@ -1163,6 +1163,16 @@ class Renderer:
         self._set(self.p_blit, "tex", 0)
         self.vao_blit.render(moderngl.TRIANGLES, vertices=3)
 
+    reach_cap = 0.0          # distância máxima de desenho em células (0 = sem limite: só o alcance da câmera)
+
+    def _reach(self, camera):
+        """Até onde desenhar blocos: o alcance da câmera, ou o limite escolhido (nunca menor que o zoom atual, senão
+        o que está logo na frente da câmera sumiria)."""
+        far = float(camera.far)
+        if self.reach_cap > 0:
+            far = min(far, max(self.reach_cap, float(getattr(camera, "distance", 0.0)) * 2.0 + 20.0))
+        return far
+
     def render_pip(self, rect, camera, scene, env, refresh=True, size=(384, 216)):
         """Câmera ao vivo numa janelinha: desenha o 3D visto por `camera` numa imagem pequena (só quando `refresh`;
         senão reaproveita a última) e a estica em `rect` (x, y, w, h) na tela."""
@@ -1271,14 +1281,14 @@ class Renderer:
             self._set_lights(self.p_terr)
             self._set(self.p_terr, "hover_cell", hc)
             self._set(self.p_terr, "sel_cell", sc)
-            reach = float(camera.far)
+            reach = self._reach(camera)
             for (kx, kz), (_vb, vao, cnt) in self._terr_chunks.items():
                 if math.hypot(kx * TERRAIN_CHUNK + 8 - cam_pos[0], kz * TERRAIN_CHUNK + 8 - cam_pos[2]) - 14 > reach:
                     continue
                 vao.render(moderngl.TRIANGLES, vertices=cnt)
 
         # objetos fixos (chão, caixas, paredes, portas, postes de luz): blocos de 16x16 células
-        self.draw_reach = float(camera.far)
+        self.draw_reach = self._reach(camera)
         self.tex_arr.use(3)
         self._set(self.p_box, "tex_arr", 3)
         if self.n_box_verts:

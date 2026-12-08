@@ -2757,3 +2757,18 @@ def test_render_pip_draws_other_camera_into_corner_and_restores_state():
     r.render_pip((W - 200, H - 120, 192, 108), other, sc, env, refresh=False, size=(192, 108))   # reaproveita a imagem
     r._release_pfbo()
     assert r._pfbo is None
+
+
+def test_draw_distance_cap_never_hides_what_is_near_the_camera():
+    from vtt.renderer import Renderer
+    from vtt.camera import OrbitCamera
+    r = object.__new__(Renderer)
+    cam = OrbitCamera()
+    assert r._reach(cam) == cam.far                      # sem limite: alcance todo da câmera
+    r.reach_cap = 40.0
+    cam.distance = 14.0
+    assert r._reach(cam) == 48.0                         # 14*2+20 > 40: não corta o que está perto
+    cam.distance = 2.0
+    assert r._reach(cam) == 40.0
+    cam.distance = 80.0
+    assert r._reach(cam) == min(cam.far, 180.0)

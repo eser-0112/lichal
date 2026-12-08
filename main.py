@@ -224,6 +224,8 @@ class App:
         self.show_msgs = bool(self.settings.get("show_msgs"))
         self.light_quality = int(self.settings.get("light_quality") or 0) % 3
         self.apply_light_quality()
+        self.draw_distance = int(self.settings.get("draw_distance") or 0) % len(self.DRAW_STEPS)
+        self.renderer.reach_cap = self.DRAW_STEPS[self.draw_distance]
         self.render_scale = float(self.settings.get("render_scale") or 1.0)
         if self.render_scale not in (1.0, 0.75, 0.5):
             self.render_scale = 1.0
@@ -856,6 +858,16 @@ class App:
         r = getattr(self, "renderer", None)
         if r is not None:
             r.max_lights, r.light_cap = ((8, 99.0), (4, 14.0), (2, 10.0))[self.light_quality]
+
+    DRAW_STEPS = (0.0, 120.0, 70.0, 40.0)      # sem limite | longe | médio | perto (em células)
+    draw_distance = 0
+
+    def cycle_draw_distance(self):
+        self.draw_distance = (self.draw_distance + 1) % len(self.DRAW_STEPS)
+        self.renderer.reach_cap = self.DRAW_STEPS[self.draw_distance]
+        if self.settings is not None:
+            self.settings.set("draw_distance", self.draw_distance)
+        self.say("Distância de desenho: " + ("sem limite", "longe (120 casas)", "média (70 casas)", "curta (40 casas)")[self.draw_distance], 3.0)
 
     def cycle_light_quality(self):
         self.light_quality = (self.light_quality + 1) % 3

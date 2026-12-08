@@ -971,7 +971,7 @@ def _drawer_height(app, kind):
     if kind == "tokens":
         return 62 + 30 * len(PRESETS)
     if kind == "env":
-        return 600
+        return 640
     if kind == "layers":
         n = len(MAP_LAYERS)
         h = 70 + 25 * n
@@ -1291,6 +1291,10 @@ def _env_body(ui, app, x, y, w):
     lq = getattr(app, "light_quality", 0)
     ui.button("light_quality", x, y, w, 28, "Qualidade das luzes: " + ("alta", "média", "baixa")[lq],
               on_click=getattr(app, "cycle_light_quality", lambda: None), center=True, active=lq > 0)
+    y += 34
+    dd = getattr(app, "draw_distance", 0)
+    ui.button("draw_distance", x, y, w, 28, "Distância de desenho: " + ("sem limite", "longe", "média", "curta")[dd],
+              on_click=getattr(app, "cycle_draw_distance", lambda: None), center=True, active=dd > 0)
     y += 34
     ui.button("dedupe", x, y, w, 28, "Remover peças repetidas", on_click=getattr(app, "dedupe_props", None), center=True,
               enabled=bool(getattr(app, "editing", False)))
