@@ -504,3 +504,9 @@ No mod **Câmeras**, o botão **Ao vivo** de cada câmera salva abre uma janelin
 
 ### Distância de desenho
 Na aba Ambiente, **Distância de desenho** (sem limite / longe 120 / média 70 / curta 40 casas) para de desenhar blocos e terreno muito longe da câmera. Em mapas enormes (castelo com milhares de peças) aumenta bastante o FPS; o limite nunca é menor que o zoom atual, então o que está perto nunca some. Fica salvo.
+
+### Lua de sangue (Hexatombe)
+Em **Ambiente → Clima**, **Lua de sangue** (tecla 0) tinge o céu de vermelho escuro, avermelha a luz e o ambiente e põe uma lua enorme pulsando no horizonte, pra cena da Hexatombe de Ordem Paranormal. A intensidade controla o quanto o mundo escurece e avermelha. Vai pela rede como qualquer outro clima: os jogadores veem a mesma coisa.
+
+### Taverna do Javali (cena de exemplo)
+A taverna de exemplo foi refeita: salão de 17x12 casas com balcão em L, prateleiras, barris, lareira de pedra, cinco mesas compridas com bancos, tapete da porta ao salão, candelabros sem tocha, janelas, porta dos fundos, caixotes e uma árvore lá fora. Ela aparece no fundo da tela inicial e em "Cena de exemplo".

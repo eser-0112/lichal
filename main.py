@@ -4029,6 +4029,8 @@ class App:
             self.set_tool("draw")
         elif glfw.KEY_1 <= key <= glfw.KEY_9 and key - glfw.KEY_1 < len(WEATHERS):
             self.set_weather(WEATHERS[key - glfw.KEY_1][0])
+        elif key == glfw.KEY_0 and len(WEATHERS) >= 10:
+            self.set_weather(WEATHERS[9][0])
         elif key == glfw.KEY_R and self.pasting and self.clipboard:
             self.rotate_clipboard()
         elif key == glfw.KEY_R and self.tool == "box" and self.editing and self.sel_prop is None \

@@ -59,6 +59,7 @@ WEATHERS = [
     ("ash", "Cinzas", "7"),
     ("fireflies", "Vagalumes", "8"),
     ("aurora", "Aurora", "9"),
+    ("blood", "Lua de sangue", "0"),
 ]
 
 PROP_COLORS = {
@@ -971,7 +972,7 @@ def _drawer_height(app, kind):
     if kind == "tokens":
         return 62 + 30 * len(PRESETS)
     if kind == "env":
-        return 640
+        return 670
     if kind == "layers":
         n = len(MAP_LAYERS)
         h = 70 + 25 * n

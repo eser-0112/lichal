@@ -56,13 +56,15 @@ def environment(hour):
     }
 
 
-WEATHER_FX = ["rain", "storm", "snow", "fog", "sand", "ash", "fireflies", "aurora"]
+WEATHER_FX = ["rain", "storm", "snow", "fog", "sand", "ash", "fireflies", "aurora", "blood"]
 SAND_SKY = np.array([0.80, 0.62, 0.36])
 ASH_SKY = np.array([0.30, 0.24, 0.23])
+BLOOD_SKY = np.array([0.34, 0.02, 0.04])      # céu da Lua de Sangue (a Hexatombe de Ordem Paranormal)
+BLOOD_TOP = np.array([0.10, 0.0, 0.02])
 
 
 def apply_weather(env, rain=0.0, snow=0.0, fog=0.0, storm=0.0, sand=0.0, ash=0.0, fireflies=0.0, aurora=0.0,
-                  flash=0.0):
+                  flash=0.0, blood=0.0):
     """Modifica o ambiente conforme o clima (valores 0..1). Devolve um dict novo.
     `flash` é o clarão de um relâmpago (0..1)."""
     e = dict(env)
@@ -87,10 +89,17 @@ def apply_weather(env, rain=0.0, snow=0.0, fog=0.0, storm=0.0, sand=0.0, ash=0.0
         sky = np.clip(sky + flash * np.array([0.55, 0.58, 0.70]), 0.0, 1.0)
         e["ambient"] = e["ambient"] + flash * np.array([0.55, 0.58, 0.75])
         e["light_color"] = e["light_color"] + flash * np.array([0.5, 0.55, 0.8])
+    sky_top_k = 0.55 + 0.45 * max(fog, sand, ash)
+    if blood > 0:          # Lua de Sangue: tudo avermelhado, escuro e abafado, com a lua enorme no céu
+        e["light_color"] = _lerp(e["light_color"], np.array([0.42, 0.05, 0.05]), blood * 0.85)
+        e["ambient"] = _lerp(e["ambient"], np.array([0.30, 0.045, 0.06]), blood * 0.9)
+        sky = _lerp(sky, BLOOD_SKY, blood * 0.92)
     e["sky"] = sky
-    e["sky_top"] = sky * (0.55 + 0.45 * max(fog, sand, ash))
+    e["sky_top"] = _lerp(sky * sky_top_k, BLOOD_TOP, blood * 0.9) if blood > 0 else sky * sky_top_k
     e["fog_density"] = (0.00018 + fog * 0.0035 + snow * 0.0004 + rain * 0.0003 + storm * 0.0009
                         + sand * 0.0045 + ash * 0.0018)
+    e["fog_density"] += blood * 0.0012
+    e["blood"] = blood
     e["aurora"] = aurora * night
     e["fireflies_night"] = fireflies * night
     return e

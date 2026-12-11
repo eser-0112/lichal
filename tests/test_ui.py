@@ -2772,3 +2772,15 @@ def test_draw_distance_cap_never_hides_what_is_near_the_camera():
     assert r._reach(cam) == 40.0
     cam.distance = 80.0
     assert r._reach(cam) == min(cam.far, 180.0)
+
+
+def test_blood_moon_weather_reddens_and_is_synced_name():
+    from vtt.environment import environment, apply_weather, WEATHER_FX
+    from vtt.panels import WEATHERS
+    assert "blood" in WEATHER_FX and ("blood", "Lua de sangue", "0") in WEATHERS
+    day = environment(12.0)
+    e = apply_weather(day, blood=1.0)
+    assert e["blood"] == 1.0 and e["sky"][0] > 2 * e["sky"][1] + 0.1 and e["sky"][0] > 3 * e["sky"][2]
+    assert e["ambient"][0] > 3 * e["ambient"][1] and e["light_color"][0] > 2.5 * e["light_color"][1]
+    assert e["sky_top"][0] < e["sky"][0] and e["fog_density"] > apply_weather(day)["fog_density"]
+    assert apply_weather(day)["blood"] == 0.0 and np.allclose(apply_weather(day)["sky"], day["sky"])

@@ -460,6 +460,8 @@ SKY_FS = """
 uniform vec3 top;
 uniform vec3 horizon;
 uniform float aurora;
+uniform float blood;
+uniform float aspect;
 uniform float time;
 in vec2 p;
 out vec4 frag;
@@ -479,6 +481,17 @@ void main() {
             acc += col * curtain * rays * (0.60 - 0.12 * fi);
         }
         c += acc * aurora * 0.9;
+    }
+    if (blood > 0.01) {      // Lua de Sangue: disco enorme, crateras suaves e um halo vermelho que pulsa devagar
+        vec2 q = vec2((p.x - 0.30) * aspect, p.y - 0.42);
+        float d = length(q);
+        float pulse = 0.92 + 0.08 * sin(time * 0.6);
+        float halo = exp(-d * 2.6) * 0.55 * pulse;
+        float disc = smoothstep(0.34, 0.325, d);
+        float crater = 0.5 + 0.5 * sin(q.x * 23.0 + sin(q.y * 17.0)) * sin(q.y * 19.0 - q.x * 7.0);
+        vec3 moon = mix(vec3(0.55, 0.03, 0.03), vec3(0.95, 0.12, 0.08), crater * 0.6 + 0.2 * (1.0 - d / 0.34));
+        c += vec3(0.8, 0.05, 0.04) * halo * blood;
+        c = mix(c, moon, disc * blood);
     }
     frag = vec4(c, 1.0);
 }
@@ -629,7 +642,7 @@ class Renderer:
         self.editing = False      # o App liga no modo Editar (mestre): mostra marcadores que os jogadores não veem
         # intensidade de cada clima (0..1); o App leva cada uma até o alvo suavemente
         self.rain = self.snow = self.fog = 0.0
-        self.storm = self.sand = self.ash = self.fireflies = self.aurora = 0.0
+        self.storm = self.sand = self.ash = self.fireflies = self.aurora = self.blood = 0.0
         self.flash = 0.0          # clarão de relâmpago (0..1)
         self._bolt_in = 2.0
         self._second = -1.0
@@ -1242,6 +1255,8 @@ class Renderer:
         self._set(self.p_sky, "top", env.get("sky_top", sky * 0.55))
         self._set(self.p_sky, "horizon", sky)
         self._set(self.p_sky, "aurora", float(env.get("aurora", 0.0)))
+        self._set(self.p_sky, "blood", float(env.get("blood", 0.0)))
+        self._set(self.p_sky, "aspect", float(getattr(camera, "aspect", 1.6)))
         self._set(self.p_sky, "time", self.time)
         self.vao_sky.render(moderngl.TRIANGLES)
         ctx.enable(moderngl.DEPTH_TEST)

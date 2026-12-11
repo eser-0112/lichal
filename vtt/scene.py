@@ -2045,22 +2045,79 @@ class Scene:
             if have("tokens/mago_arcano.webp"):
                 loiro.add_layer("tokens/mago_arcano.webp", "Arcano", visible=False)
         s.add_token((-2, 2), "Goblin")
-        # sala: chão de madeira, parede ao norte com porta e uma abertura
-        for x in range(-5, 6):
-            for z in range(-3, 5):
-                warm = 0.06 if (x + z) % 2 else 0.0
-                s.add_prop((x, z), kind="floor", color=(0.42 + warm, 0.30 + warm * 0.8, 0.20 + warm * 0.5))
-        for x in range(-4, 5):
-            if x not in (0, 1):
-                s.add_prop((x, -4), kind="wall", size=(1.0, 1.6, 1.0))
-        s.add_prop((0, -4), kind="door", orient=0)
-        s.add_prop((4, 3), size=(1.0, 0.7, 1.0), color=(0.55, 0.38, 0.22))
-        s.add_prop((-5, 1), size=(1.0, 0.7, 1.0), color=(0.55, 0.38, 0.22))
-        s.add_prop((-4, 3), kind="plant")
-        s.add_prop((5, -2), kind="plant", size=(1.2, 1.6, 1.2))
-        s.add_prop((-3, -3), kind="light")
-        s.add_prop((3, 2), kind="light", color=(0.6, 0.8, 1.0), flicker=False)
-        s.add_prop((0, -3), kind="text", text="Taverna do Javali")
+        s.hour = 18.8
+        wood_floor = (0.42, 0.30, 0.20)
+        dark, mid, light_w = (0.30, 0.19, 0.11), (0.50, 0.33, 0.19), (0.62, 0.45, 0.27)
+        stone = (0.45, 0.45, 0.48)
+
+        def rect(x0, z0, x1, z1):
+            return [(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)]
+
+        # chão: tábuas de madeira no salão, pedra atrás do balcão e junto da lareira, tapete vermelho da porta ao palco
+        for x, z in rect(-8, -5, 8, 6):
+            warm = 0.05 if (x + z) % 2 else 0.0
+            s.add_prop((x, z), kind="floor", color=(wood_floor[0] + warm, wood_floor[1] + warm * 0.8, wood_floor[2] + warm * 0.5))
+        for x, z in rect(4, -5, 8, -2) + rect(-8, -1, -7, 1):
+            s.add_prop((x, z), kind="floor", color=stone)
+        for z in range(-5, 4):
+            s.add_prop((0, z), kind="floor", color=(0.55, 0.12, 0.12))
+        # entrada: soleira de pedra e jardinzinho de fora
+        for x, z in rect(-1, -8, 1, -7):
+            s.add_prop((x, z), kind="floor", color=(0.40, 0.40, 0.43))
+        # paredes de 2 m em volta, com a porta da frente ao norte, uma janela a cada lado e a porta da cozinha
+        walls = rect(-9, -6, 9, -6) + rect(-9, 7, 9, 7) + rect(-9, -5, -9, 6) + rect(9, -5, 9, 6)
+        for c in walls:
+            if c in ((0, -6), (9, 3)):
+                continue
+            s.add_prop(c, kind="wall", size=(1.0, 2.0, 1.0), win=c in ((-5, -6), (5, -6), (-4, 7), (4, 7), (-9, 3), (9, -3)))
+        s.add_prop((0, -6), kind="door", orient=0)                 # porta da frente
+        s.add_prop((9, 3), kind="door", orient=1)                  # porta dos fundos
+        s.add_prop((0, -5), kind="text", text="Taverna do Javali")
+
+        # balcão em L com banquetas, prateleiras com garrafas atrás e barris
+        for c in rect(3, -1, 7, -1) + [(3, 0), (3, 1)]:
+            s.add_prop(c, size=(1.0, 1.0, 1.0), color=dark)
+        for x in range(4, 9):
+            s.add_prop((x, -5), size=(1.0, 1.7, 0.6), color=mid)                 # prateleiras
+        for c in [(4, 0), (5, 0), (6, 0), (4, 2)]:
+            s.add_prop(c, size=(0.5, 0.65, 0.5), color=light_w)                # banquetas
+        for c in [(8, -4), (8, -3), (7, -3)]:
+            s.add_prop(c, size=(0.8, 0.9, 0.8), color=(0.38, 0.24, 0.12))        # barris
+        s.add_prop((-8, 4), size=(0.8, 0.9, 0.8), color=(0.38, 0.24, 0.12))
+        s.add_prop((-8, 5), size=(0.8, 0.9, 0.8), color=(0.38, 0.24, 0.12))
+
+        # lareira de pedra na parede do oeste, com a luz do fogo
+        for c in [(-8, -2), (-8, -1), (-8, 1), (-8, 2)]:
+            s.add_prop(c, size=(1.0, 2.0, 1.0), color=(0.40, 0.40, 0.43))
+        s.add_prop((-8, 0), kind="light", color=(1.0, 0.50, 0.18))
+        s.add_prop((-7, -2), size=(1.0, 0.25, 1.0), color=(0.34, 0.34, 0.37))
+        s.add_prop((-7, 2), size=(1.0, 0.25, 1.0), color=(0.34, 0.34, 0.37))
+
+        # mesas compridas de 2 casas, com bancos dos dois lados
+        def mesa(x, z):
+            for dx in (0, 1):
+                s.add_prop((x + dx, z), size=(1.0, 0.8, 1.0), color=mid)
+                s.add_prop((x + dx, z - 1), size=(0.9, 0.45, 0.5), color=light_w)
+                s.add_prop((x + dx, z + 1), size=(0.9, 0.45, 0.5), color=light_w)
+        for x, z in [(-6, -3), (-6, 5), (-5, 2), (3, 4), (-3, -3)]:
+            mesa(x, z)
+        # baús de provisões junto da porta dos fundos
+        s.add_prop((7, 5), size=(1.0, 0.7, 1.0), color=(0.55, 0.38, 0.22))
+        s.add_prop((7, 6), size=(1.0, 0.7, 1.0), color=(0.55, 0.38, 0.22))
+
+        # iluminação: candelabros sem tocha pendurados no salão, tochas nas paredes, luz da lua nas janelas
+        for c in [(-3, 0), (2, 3), (-4, 5)]:
+            s.add_prop(c, kind="light", color=(1.0, 0.75, 0.40), bare=True, elev=1.9)
+        s.add_prop((3, -5), kind="light", color=(1.0, 0.65, 0.30))
+        s.add_prop((-8, 6), kind="light", color=(1.0, 0.65, 0.30))
+        s.add_prop((8, 6), kind="light", color=(1.0, 0.65, 0.30))
+        s.add_prop((5, 6), kind="light", color=(0.6, 0.8, 1.0), flicker=False)
+        s.add_prop((-7, 6), kind="plant")
+        s.add_prop((-8, -5), kind="plant", size=(1.0, 1.4, 1.0))
+        # lá fora, ao lado da entrada: caixotes e uma árvore
+        s.add_prop((-3, -8), size=(1.0, 0.8, 1.0), color=(0.55, 0.38, 0.22))
+        s.add_prop((-3, -9), size=(0.8, 0.6, 0.8), color=(0.55, 0.38, 0.22))
+        s.add_prop((3, -8), kind="plant", size=(1.4, 2.2, 1.4))
         return s
 
     @staticmethod
