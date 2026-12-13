@@ -1091,6 +1091,9 @@ def _bar_and_drawer(ui, app, W, H):
         ui.button("char:export", x + half + 4, y, half, 24, "Exportar", center=True,
                   enabled=getattr(app, "_export_source", lambda: None)() is not None,
                   on_click=getattr(app, "export_character_dialog", None))
+        y += 28
+        ui.button("char:exportall", x, y, w, 24, "Exportar todos (.json)", center=True,
+                  on_click=getattr(app, "export_all_characters", None))
         y += 32
         _lib_list(ui, app, "char", x, y, w, bottom)
     elif cur == "prefabs":

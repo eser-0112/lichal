@@ -37,6 +37,43 @@ def resolve(path):
     return path if os.path.isabs(path) else os.path.join(ROOT, path)
 
 
+# Cópia de segurança das imagens que já foram carregadas: se o arquivo original for apagado ou mudar de pasta,
+# o token continua aparecendo (e dá pra exportar o personagem em .json) usando a cópia guardada aqui.
+KEEP_DIR = os.path.join(ROOT, "imagens_guardadas")
+
+
+def _keep_path(full):
+    import hashlib
+    key = hashlib.sha1(os.path.abspath(full).encode("utf-8", "replace")).hexdigest()[:24]
+    return os.path.join(KEEP_DIR, key + os.path.splitext(full)[1].lower())
+
+
+def guardar(path):
+    """Copia a imagem pra pasta de segurança (uma vez só). Nunca levanta erro: guardar é só um bônus."""
+    try:
+        full = resolve(str(path))
+        dest = _keep_path(full)
+        if os.path.abspath(full).startswith(KEEP_DIR) or os.path.exists(dest) or not os.path.isfile(full):
+            return
+        if os.path.getsize(full) > MAX_FILE:
+            return
+        import shutil
+        os.makedirs(KEEP_DIR, exist_ok=True)
+        shutil.copyfile(full, dest + ".tmp")
+        os.replace(dest + ".tmp", dest)
+    except OSError:
+        pass
+
+
+def recuperar(path):
+    """Caminho da cópia guardada de uma imagem que sumiu (ou None)."""
+    try:
+        dest = _keep_path(resolve(str(path)))
+    except Exception:
+        return None
+    return dest if os.path.isfile(dest) else None
+
+
 def normalize_path(path):
     """Caminhos dentro do projeto viram relativos (a pasta pode ser movida); o resto fica absoluto."""
     absp = os.path.abspath(os.path.expanduser(path))
@@ -57,7 +94,9 @@ def open_image(src):
     if isinstance(src, (str, os.PathLike)):
         full = resolve(str(src))
         if not os.path.isfile(full):
-            raise ValueError("o arquivo não existe")
+            full = recuperar(full)           # original apagado: usa a cópia guardada
+            if full is None:
+                raise ValueError("o arquivo não existe")
         if os.path.getsize(full) > MAX_FILE:
             raise ValueError("arquivo grande demais (máx. 64 MB)")
         src = full
@@ -185,6 +224,7 @@ class ImageCache:
             frames = load_frames(path, max_side=max(BIG_SIDE, side_limit)) if path in self.big else load_frames(path)
             texs = [self._make(f) for f, _ in frames]
             tex = texs[0]
+            guardar(path)
             if len(texs) > 1:
                 ends, acc = [], 0
                 for _, ms in frames:

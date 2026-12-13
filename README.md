@@ -510,3 +510,8 @@ Em **Ambiente → Clima**, **Lua de sangue** (tecla 0) tinge o céu de vermelho 
 
 ### Taverna do Javali (cena de exemplo)
 A taverna de exemplo foi refeita: salão de 17x12 casas com balcão em L, prateleiras, barris, lareira de pedra, cinco mesas compridas com bancos, tapete da porta ao salão, candelabros sem tocha, janelas, porta dos fundos, caixotes e uma árvore lá fora. Ela aparece no fundo da tela inicial e em "Cena de exemplo".
+
+
+## Cópia de segurança das imagens e "Exportar todos"
+
+O Tifão guarda uma cópia de toda imagem de token/personagem que ele carrega, na pasta `imagens_guardadas/`. Se você apagar ou mover o arquivo original, o token continua aparecendo e ainda dá pra gerar o `.json` (que leva as imagens dentro). Em Meus, o botão **Exportar todos (.json)** salva todos os personagens (e os tokens da mesa) de uma vez em `personagens_exportados/`, respeitando as pastas da biblioteca. Imagens que já foram apagadas antes dessa atualização e nunca foram carregadas por ela não têm como voltar.

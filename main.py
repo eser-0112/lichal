@@ -27,6 +27,7 @@ import json
 import math
 import random
 import os
+import re
 import queue
 import shutil
 import threading
@@ -47,7 +48,7 @@ from vtt.prefabs import PrefabLibrary, rotate_clip
 from vtt import textures
 from vtt.environment import WEATHER_FX, apply_weather, environment
 from vtt.filedialog import FilePicker
-from vtt.images import FONT_KEYS, ImageCache, check_image, is_image, normalize_path, pretty_name, resolve
+from vtt.images import ROOT, FONT_KEYS, ImageCache, check_image, is_image, normalize_path, pretty_name, resolve
 from vtt.dd2vtt import parse as parse_dd2vtt
 from vtt.video import VideoJob, is_video
 from vtt.links import normalize_link, open_link
@@ -201,6 +202,7 @@ class App:
         self.objects = ObjectLibrary()
         self.prefabs = PrefabLibrary()
         self.picker = FilePicker()
+        self.guard_images()
 
         # estado da interface (lido pelos painéis)
         self.tool = "select"
@@ -355,6 +357,7 @@ class App:
         scene = self.store.load_scene(room)
         self.scene = scene
         self.room = room
+        self.guard_images()
         self.screen = "room"
         self.selected = self.sel_prop = None
         self.dialog = None
@@ -2324,6 +2327,40 @@ class App:
             return False
         self.say(f"{src[0]} salvo em {os.path.basename(path)}", 4.0)
         return True
+
+    def guard_images(self):
+        """Guarda uma cópia de toda imagem de personagem/token que ainda existe (se o original sumir, não perde)."""
+        from vtt import images
+        layers = [l for c in self.characters.items for l in c.layers]
+        layers += [l for t in self.scene.tokens for l in t.layers]
+        for l in layers:
+            for src in (l.front, l.back, l.mini, l.down):
+                if src:
+                    images.guardar(src)
+
+    def export_all_characters(self):
+        """Salva todos os personagens de Meus (e os tokens da mesa que não estão em Meus) em .json, na pasta
+        personagens_exportados/, com as imagens dentro de cada arquivo."""
+        out = os.path.join(ROOT, "personagens_exportados")
+        os.makedirs(out, exist_ok=True)
+        todos = [(c.name, c.layers, (c.sx, c.sy, c.s2), c.folder) for c in self.characters.items]
+        nomes = {n for n, *_ in todos}
+        todos += [(t.name, t.layers, (t.sx, t.sy, t.s2), "") for t in self.scene.tokens if t.name not in nomes and t.layers]
+        ok, falhas = 0, []
+        for name, layers, sizes, folder in todos:
+            sub = os.path.join(out, *[p for p in re.split(r"[\\/]+", folder) if p and p not in (".", "..")]) if folder else out
+            os.makedirs(sub, exist_ok=True)
+            fname = re.sub(r"[^\w\- ]+", "_", name).strip() or "personagem"
+            try:
+                charfile.export_character(os.path.join(sub, fname + ".json"), name, layers, sizes)
+                ok += 1
+            except (ValueError, OSError) as e:
+                falhas.append(f"{name} ({e})")
+        msg = f"{ok} personagem(ns) salvo(s) em {out}"
+        if falhas:
+            msg += f"; sem imagem: {', '.join(falhas[:3])}" + ("..." if len(falhas) > 3 else "")
+        self.say(msg, 9.0)
+        return ok, falhas
 
     def import_character_file(self, path):
         """Lê o .json. Mestre: entra na lista Meus. Jogador: fica pronto pra clicar no tabuleiro e entrar."""
