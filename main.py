@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lichal — VTT 2.5D — janela GLFW + moderngl. Sem engine.
+"""Tifão — VTT 2.5D — janela GLFW + moderngl. Sem engine.
 
 Vistas (Tab troca): Mapa 3D | Dividido | Tabuleiro 2D (só grade e minis, visto de cima).
 Personagens: nome + imagem de frente + costas + mini 2D (aba "Meus" > "+ Personagem").
@@ -167,7 +167,7 @@ class App:
         glfw.window_hint(glfw.OPENGL_PROFILE, glfw.OPENGL_CORE_PROFILE)
         glfw.window_hint(glfw.OPENGL_FORWARD_COMPAT, True)
         glfw.window_hint(glfw.SAMPLES, 4)
-        self.win = glfw.create_window(1366, 768, "Lichal", None, None)
+        self.win = glfw.create_window(1366, 768, "Tifão", None, None)
         if not self.win:
             glfw.terminate()
             sys.exit("Não consegui criar a janela (precisa de OpenGL 3.3)")
@@ -4189,7 +4189,7 @@ class App:
         last = time.time()
         while not glfw.window_should_close(self.win):
             glfw.poll_events()
-            if self.single is not None and self.single.poll():     # outro Lichal tentou abrir: mostra esta janela
+            if self.single is not None and self.single.poll():     # outro Tifão tentou abrir: mostra esta janela
                 try:
                     glfw.restore_window(self.win)
                     glfw.focus_window(self.win)
@@ -4398,7 +4398,7 @@ if __name__ == "__main__":
     guard = None
     if not single.wanted_multi():
         guard = single.acquire()
-        if guard is None:                       # já tem um Lichal aberto: traz ele pra frente e sai
+        if guard is None:                       # já tem um Tifão aberto: traz ele pra frente e sai
             single.wake_existing()
             sys.exit(0)
     app = App()

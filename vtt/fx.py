@@ -29,7 +29,7 @@ COND_BY_ID = {c[0]: c for c in CONDITIONS}
 AURA_COLORS = [(0.95, 0.75, 0.25), (0.90, 0.30, 0.25), (0.35, 0.65, 0.95), (0.45, 0.85, 0.40),
                (0.75, 0.45, 0.95), (0.95, 0.95, 0.95)]
 AURA_MAX = 30.0
-ICON_DIR = os.path.join(tempfile.gettempdir(), "lichal-icones")
+ICON_DIR = os.path.join(tempfile.gettempdir(), "tifao-icones")
 
 
 def clean_conds(v):

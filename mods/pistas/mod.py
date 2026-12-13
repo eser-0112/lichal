@@ -79,9 +79,9 @@ class Panel:
         msg = f"[Pista] {it['title']}" + (f": {it['text']}" if it["text"] else "")
         try:
             ok = self.api.chat_post(msg, it["img"]) if it["img"] else self.api.chat_post(msg)
-        except TypeError:                      # Lichal antigo: o chat do mod ainda não leva imagem
+        except TypeError:                      # Tifão antigo: o chat do mod ainda não leva imagem
             ok = self.api.chat_post(msg)
-            self.api.say("Atualize o Lichal pra mandar imagem; mandei só o texto", 4.0)
+            self.api.say("Atualize o Tifão pra mandar imagem; mandei só o texto", 4.0)
             return
         if not ok and it["img"]:
             ok = self.api.chat_post(msg)

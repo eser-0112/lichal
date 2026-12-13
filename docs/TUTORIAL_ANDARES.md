@@ -1,6 +1,6 @@
 # Tutorial: casas e prédios com vários andares
 
-Este tutorial mostra como montar um prédio de dois (ou mais) andares no Lichal e como separar os andares na hora de editar e de jogar. Tem um exemplo pronto: `examples/casa_dois_andares.json` (abra em **Mapa > Abrir .json**). O script `examples/gerar_casa_dois_andares.py` mostra como a casa foi montada por código; dá pra copiar e mudar tamanhos pra gerar outras.
+Este tutorial mostra como montar um prédio de dois (ou mais) andares no Tifão e como separar os andares na hora de editar e de jogar. Tem um exemplo pronto: `examples/casa_dois_andares.json` (abra em **Mapa > Abrir .json**). O script `examples/gerar_casa_dois_andares.py` mostra como a casa foi montada por código; dá pra copiar e mudar tamanhos pra gerar outras.
 
 ## A ideia em uma frase
 

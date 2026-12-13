@@ -1,7 +1,7 @@
 {
   "name": "Fichas",
   "version": "1.0",
-  "author": "Lichal",
+  "author": "Tifão",
   "min_version": "1",
   "description": "Importe o PDF da sua ficha e veja como imagem (zoom, páginas), com anotações das alterações. Fichas editáveis em branco inclusas.",
   "systems": [

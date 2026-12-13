@@ -82,7 +82,7 @@ class Panel:
         """Janelinha com a câmera ao vivo (só no núcleo novo; sem ele não faz nada)."""
         app = self.api.app
         if not hasattr(app, "set_pip"):
-            self.api.say("Essa versão do Lichal ainda não tem câmera ao vivo. Atualize.", 3.5)
+            self.api.say("Essa versão do Tifão ainda não tem câmera ao vivo. Atualize.", 3.5)
             return
         if 0 <= i < len(self.cams):
             app.set_pip(self.cams[i]["v"], self.cams[i]["name"])

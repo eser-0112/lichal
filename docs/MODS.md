@@ -1,4 +1,4 @@
-# Mods do Lichal
+# Mods do Tifão
 
 Mod = pasta em `mods/<nome>/` com um `mod.json` e, se tiver código, um `mod.py`. O programa não sabe nada de nenhum
 mod específico (nem de fichas, nem de dados): apagar a pasta do mod tira a função inteira.
@@ -50,7 +50,7 @@ Construir no mapa (só o mestre): `view_cell()` (célula no centro da vista), `g
 `{"kind": "wall", "cells": [(dx, dz), ...], "elev": 0.0, "size": (1, 2.25, 1), "win": True, ...}`; tipos aceitos: parede, chão,
 laje, teto, porta, escada, rampa e caixa.
 
-## Mods que acompanham o Lichal (cada um é um zip à parte)
+## Mods que acompanham o Tifão (cada um é um zip à parte)
 
 **Casa** — monta uma casa oca de 1 a 6 andares no centro da tela: chão, paredes, janelas, porta na frente, uma laje por andar,
 escada ligando os andares (com vão na laje) e teto. Você escolhe largura, profundidade e andares, e se quer janelas, escada e teto.
@@ -72,7 +72,7 @@ prévia no painel e "Colocar no centro da tela" (Ctrl+Z desfaz). Só o mestre co
 "Descrição da alteração da ficha" (escreva ou solte um `.txt`) e fichas em branco que vêm no próprio mod (pasta `modelos/`: D&D 5.5, D&D 5E, Tormenta20, Ordem Paranormal e Ordem Paranormal Selo);
 o botão abre o PDF no seu leitor/navegador pra preencher e salvar. No `mod.json` cada sistema tem `"file"` (arquivo dentro do mod),
 ou `"url"`, ou `"search"` (abre uma busca na web). É pessoal: fica em `mods_data/fichas/`, não vai pra
-sala, não liga em token. Precisa do `pypdfium2`: com uv, acrescente `--with pypdfium2` no comando de abrir o Lichal (`uv run --with moderngl --with glfw --with numpy --with pillow --with pypdfium2 main.py`); com pip, `pip install -r requirements.txt`. Já vai no pacote do Windows.
+sala, não liga em token. Precisa do `pypdfium2`: com uv, acrescente `--with pypdfium2` no comando de abrir o Tifão (`uv run --with moderngl --with glfw --with numpy --with pillow --with pypdfium2 main.py`); com pip, `pip install -r requirements.txt`. Já vai no pacote do Windows.
 
 **Modificadores** (em andamento) — escolha o sistema (D&D 5E/5.5, Tormenta20, Ordem Paranormal, Outro) e escreva seus bônus de
 atributos, resistências, perícias e bônus de proficiência (D&D) (clique no número e digite, ou -/+). Dá pra criar modificadores seus. Só local.

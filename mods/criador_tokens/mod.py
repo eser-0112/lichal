@@ -1,6 +1,6 @@
 """Mod Criador de Tokens.
 
-Monta um personagem .json do Lichal sem sair do programa (é a mesma coisa de tools/criar_personagem.py):
+Monta um personagem .json do Tifão sem sair do programa (é a mesma coisa de tools/criar_personagem.py):
 nome, imagens (mini 2D, frente, costas, caído), modelo 3D opcional com escala/giro, e tamanho do token.
 "Criar" grava o arquivo em mods_data/criador_tokens/ e, se for o mestre, já importa em Meus.
 Dica: arraste a imagem pra cima do painel que ela entra no campo selecionado.

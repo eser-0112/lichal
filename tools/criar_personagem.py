@@ -1,4 +1,4 @@
-"""Cria um arquivo de personagem (.json) do Lichal, com as imagens 2D e, se quiser, o modelo 3D dentro.
+"""Cria um arquivo de personagem (.json) do Tifao, com as imagens 2D e, se quiser, o modelo 3D dentro.
 
 Uso (na pasta do programa):
 
@@ -32,7 +32,7 @@ from vtt.images import pretty_name  # noqa: E402
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Cria um personagem .json do Lichal (2D + 3D opcional)")
+    ap = argparse.ArgumentParser(description="Cria um personagem .json do Tifao (2D + 3D opcional)")
     ap.add_argument("nome")
     ap.add_argument("--imagens", nargs="+", required=True)
     ap.add_argument("--camadas", nargs="*", default=[])

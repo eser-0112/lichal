@@ -1,9 +1,9 @@
-"""Uma janela só: o segundo Lichal que o usuário abrir avisa o primeiro (que vem pra frente) e fecha.
+"""Uma janela só: o segundo Tifão que o usuário abrir avisa o primeiro (que vem pra frente) e fecha.
 
 A trava é uma porta TCP só do próprio computador (127.0.0.1): quem consegue abrir a porta é o primeiro.
 Se o programa fechar ou cair, o sistema libera a porta sozinho (não sobra arquivo de trava).
 Pra abrir duas janelas de propósito (testar mestre e jogador no mesmo PC): `python main.py --multi`
-ou a variável de ambiente LICHAL_MULTI=1.
+ou a variável de ambiente TIFAO_MULTI=1.
 """
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import os
 import socket
 import sys
 
-LOCK_PORT = int(os.environ.get("LICHAL_LOCK_PORT", "47790"))
-MAGIC = b"lichal-focus"
+LOCK_PORT = int(os.environ.get("TIFAO_LOCK_PORT", "47790"))
+MAGIC = b"tifao-focus"
 
 
 class Guard:
@@ -51,7 +51,7 @@ class Guard:
 def wanted_multi(argv=None, environ=None):
     argv = sys.argv if argv is None else argv
     environ = os.environ if environ is None else environ
-    return "--multi" in argv or environ.get("LICHAL_MULTI", "") not in ("", "0")
+    return "--multi" in argv or (environ.get("TIFAO_MULTI") or environ.get("LICHAL_MULTI") or "") not in ("", "0")
 
 
 def acquire(port=None):

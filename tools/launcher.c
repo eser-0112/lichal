@@ -1,19 +1,19 @@
-/* Lichal.exe: lançador do pacote Windows (compilado com Zig: zig cc -target x86_64-windows-gnu).
+/* Tifao.exe: lançador do pacote Windows (compilado com Zig: zig cc -target x86_64-windows-gnu).
  * Roda python\pythonw.exe app\main.py com a pasta do programa como base, sem abrir janela de console,
- * guarda a saída de erro em lichal.log e avisa se o programa fechou com erro. */
+ * guarda a saída de erro em tifao.log e avisa se o programa fechou com erro. */
 #include <windows.h>
 #include <stdio.h>
 #include <wchar.h>
 
 static void fail(const wchar_t *msg) {
-    MessageBoxW(NULL, msg, L"Lichal", MB_OK | MB_ICONERROR);
+    MessageBoxW(NULL, msg, L"Tifao", MB_OK | MB_ICONERROR);
 }
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     wchar_t exe[MAX_PATH], dir[MAX_PATH], py[MAX_PATH], app[MAX_PATH], script[MAX_PATH], log[MAX_PATH];
     wchar_t line[MAX_PATH * 3 + 16];
     DWORD n = GetModuleFileNameW(NULL, exe, MAX_PATH);
-    if (n == 0 || n >= MAX_PATH) { fail(L"Não consegui descobrir onde o Lichal está."); return 1; }
+    if (n == 0 || n >= MAX_PATH) { fail(L"Não consegui descobrir onde o Tifao está."); return 1; }
     wcscpy(dir, exe);
     wchar_t *slash = wcsrchr(dir, L'\\');
     if (slash) *slash = 0;
@@ -21,13 +21,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     swprintf(py, MAX_PATH, L"%ls\\python\\pythonw.exe", dir);
     swprintf(app, MAX_PATH, L"%ls\\app", dir);
     swprintf(script, MAX_PATH, L"%ls\\app\\main.py", dir);
-    swprintf(log, MAX_PATH, L"%ls\\lichal.log", dir);
+    swprintf(log, MAX_PATH, L"%ls\\tifao.log", dir);
     if (GetFileAttributesW(py) == INVALID_FILE_ATTRIBUTES) {
-        fail(L"Não achei a pasta python ao lado do Lichal.exe.\nDescompacte o zip inteiro antes de abrir.");
+        fail(L"Não achei a pasta python ao lado do Tifao.exe.\nDescompacte o zip inteiro antes de abrir.");
         return 1;
     }
     if (GetFileAttributesW(script) == INVALID_FILE_ATTRIBUTES) {
-        fail(L"Não achei app\\main.py ao lado do Lichal.exe.\nDescompacte o zip inteiro antes de abrir.");
+        fail(L"Não achei app\\main.py ao lado do Tifao.exe.\nDescompacte o zip inteiro antes de abrir.");
         return 1;
     }
 
@@ -63,7 +63,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
     if (code != 0) {
         wchar_t msg[MAX_PATH + 128];
         swprintf(msg, sizeof(msg) / sizeof(msg[0]),
-                 L"O Lichal fechou com erro (código %lu).\nDetalhes em:\n%ls", (unsigned long)code, log);
+                 L"O Tifao fechou com erro (código %lu).\nDetalhes em:\n%ls", (unsigned long)code, log);
         fail(msg);
     }
     return (int)code;

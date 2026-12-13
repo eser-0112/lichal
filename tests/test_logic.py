@@ -204,7 +204,7 @@ def test_ruler_is_one_meter_per_square_and_single_instance_guard():
     g2 = single.acquire(port)
     assert g2 is not None
     g2.close()
-    assert single.wanted_multi(["main.py", "--multi"], {}) and single.wanted_multi(["main.py"], {"LICHAL_MULTI": "1"})
+    assert single.wanted_multi(["main.py", "--multi"], {}) and single.wanted_multi(["main.py"], {"TIFAO_MULTI": "1"})
     assert not single.wanted_multi(["main.py"], {})
 
 

@@ -1,4 +1,4 @@
-"""Gera os tokens de exemplo do Lichal (arte original, desenhada por código, sem direitos de terceiros).
+"""Gera os tokens de exemplo do Tifao (arte original, desenhada por código, sem direitos de terceiros).
 
 Uso: python3 tools/make_tokens.py
 Escreve em tokens/: aventureira.webp, aventureira_armadura.webp, mago.webp, mago_arcano.webp

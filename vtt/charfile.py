@@ -1,6 +1,6 @@
 """Arquivo de personagem (.json): nome, camadas e tamanhos, com as imagens embutidas.
 
-Serve pra levar o mesmo token de uma mesa pra outra (e entre versões do Lichal) sem refazer nada: o arquivo
+Serve pra levar o mesmo token de uma mesa pra outra (e entre versões do Tifão) sem refazer nada: o arquivo
 carrega as imagens dentro dele, então não quebra se a pasta mudar de lugar. Quem importa nunca confia no
 arquivo: tudo é conferido (formato, tamanho, imagens de verdade) antes de entrar no programa.
 """
@@ -16,7 +16,8 @@ from . import models
 from .images import ROOT, TOKENS_DIR, load_frames, normalize_path
 from .session import UPLOAD_MAX, _clean_name, _webp_bytes
 
-FORMAT = "lichal-personagem"
+FORMAT = "tifao-personagem"
+FORMATOS_ACEITOS = (FORMAT, "lichal-personagem")   # nome antigo do projeto: arquivos já feitos continuam abrindo
 VERSION = 1
 MAX_JSON = 40 * 1024 * 1024
 MAX_LAYERS = 12
@@ -151,13 +152,13 @@ def import_character(path, dest_dir=IMPORT_DIR, model_dir=MODEL_DIR):
         raise ValueError("não consegui ler o arquivo") from e
     except json.JSONDecodeError as e:
         raise ValueError("isso não é um .json válido") from e
-    if not isinstance(data, dict) or data.get("formato") != FORMAT:
-        raise ValueError("não é um arquivo de personagem do Lichal")
+    if not isinstance(data, dict) or data.get("formato") not in FORMATOS_ACEITOS:
+        raise ValueError("não é um arquivo de personagem do Tifão")
     ver = data.get("versao")
     if not isinstance(ver, int) or ver < 1:
         raise ValueError("versão do arquivo inválida")
     if ver > VERSION:
-        raise ValueError("arquivo feito numa versão mais nova do Lichal")
+        raise ValueError("arquivo feito numa versão mais nova do Tifão")
     raw_layers = data.get("camadas")
     if not isinstance(raw_layers, list) or not raw_layers or len(raw_layers) > MAX_LAYERS:
         raise ValueError("o arquivo não tem camadas (ou tem demais)")

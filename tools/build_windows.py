@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Monta o pacote Windows (Lichal-windows.zip) a partir de qualquer sistema (Linux, macOS ou Windows).
+"""Monta o pacote Windows (Tifao-windows.zip) a partir de qualquer sistema (Linux, macOS ou Windows).
 
 O que entra no zip:
-  Lichal.exe            lançador compilado com Zig (tools/launcher.c)
+  Tifao.exe            lançador compilado com Zig (tools/launcher.c)
   python/            Python 3.12 para Windows (python-build-standalone) com as bibliotecas já instaladas
   app/               o programa (main.py, vtt/, tokens/, fonts/)
-Quem recebe só descompacta e abre Lichal.exe: não precisa instalar Python.
+Quem recebe só descompacta e abre Tifao.exe: não precisa instalar Python.
 
 Precisa de: pip install ziglang  (o Zig vem como pacote do pip) e acesso à internet.
 Uso:  python3 tools/build_windows.py [pasta_de_saida]
@@ -48,7 +48,7 @@ def download(url, dest, sha256):
 
 def main():
     out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "dist"))
-    work = os.path.join(out, "Lichal")
+    work = os.path.join(out, "Tifao")
     cache = os.path.join(out, "cache")
     os.makedirs(cache, exist_ok=True)
     if os.path.exists(work):
@@ -114,22 +114,22 @@ def main():
 
     # 4) lançador com Zig
     run([sys.executable, "-m", "ziglang", "cc", "-target", "x86_64-windows-gnu", "-O2", "-municode",
-         "-Wl,--subsystem,windows", os.path.join(ROOT, "tools", "launcher.c"), "-o", os.path.join(work, "Lichal.exe")])
-    for junk in ("Lichal.pdb",):
+         "-Wl,--subsystem,windows", os.path.join(ROOT, "tools", "launcher.c"), "-o", os.path.join(work, "Tifao.exe")])
+    for junk in ("Tifao.pdb",):
         p = os.path.join(work, junk)
         if os.path.exists(p):
             os.remove(p)
     with open(os.path.join(work, "LEIA-ME.txt"), "w", encoding="utf-8") as f:
-        f.write("Lichal para Windows\r\n\r\n"
+        f.write("Tifao para Windows\r\n\r\n"
                 "1. Descompacte a pasta inteira (não rode de dentro do zip).\r\n"
-                "2. Abra Lichal.exe.\r\n"
-                "3. Se fechar com erro, o motivo fica em lichal.log (ao lado do Lichal.exe).\r\n\r\n"
+                "2. Abra Tifao.exe.\r\n"
+                "3. Se fechar com erro, o motivo fica em tifao.log (ao lado do Tifao.exe).\r\n\r\n"
                 "As salas ficam em app\\rooms. Se aparecer erro de VCRUNTIME140.dll, instale o\r\n"
                 "\"Microsoft Visual C++ Redistributable\" (x64) do site da Microsoft.\r\n"
                 "Placa de vídeo precisa suportar OpenGL 3.3 (qualquer coisa dos últimos ~12 anos).\r\n")
 
     # 5) zip
-    zpath = os.path.join(out, "Lichal-windows.zip")
+    zpath = os.path.join(out, "Tifao-windows.zip")
     if os.path.exists(zpath):
         os.remove(zpath)
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -137,7 +137,7 @@ def main():
             dirs[:] = [d for d in dirs if d != "__pycache__"]
             for fn in files:
                 full = os.path.join(base, fn)
-                z.write(full, os.path.join("Lichal", os.path.relpath(full, work)))
+                z.write(full, os.path.join("Tifao", os.path.relpath(full, work)))
     print(f"\npronto: {zpath}  ({os.path.getsize(zpath) / 1e6:.1f} MB)")
 
 

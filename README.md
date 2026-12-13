@@ -1,4 +1,4 @@
-# Lichal V2 — VTT 2.5D (sem engine)
+# Tifão V2 — VTT 2.5D (sem engine)
 
 Mesa virtual de RPG em Python: OpenGL (moderngl) + GLFW + numpy + Pillow. Mapa em 3D/2.5D com clima e
 luz, e um tabuleiro 2D visto de cima só com os minis. Interface com painéis nas bordas, no estilo Owlbear.
@@ -18,9 +18,9 @@ Ou com venv:
     pip install -r requirements.txt
     python main.py
 
-Pacote pro Windows (gera o `Lichal.exe` numa pasta; rode dentro da pasta do projeto):
+Pacote pro Windows (gera o `Tifão.exe` numa pasta; rode dentro da pasta do projeto):
 
-    uv run --with ziglang python tools/build_windows.py ~/lichal-win
+    uv run --with ziglang python tools/build_windows.py ~/tifao-win
 
 Detalhes na seção "Pacote para Windows" mais abaixo.
 
@@ -175,7 +175,7 @@ animação do movimento. Nada disso bloqueia o movimento; paredes e caixas conti
 
 GIF e WebP animado funcionam direto. **.webm/.mp4/.mov/.mkv**: o programa converte em animação (até 10 s, 12 quadros/s,
 384 px) guardando em `media/`. **Precisa do ffmpeg** (Linux: `sudo pacman -S ffmpeg`; Windows: coloque `ffmpeg.exe` ao lado
-do `Lichal.exe`). WebM com transparência (VP8/VP9 com alfa) mantém o fundo transparente. Funciona em personagens, camadas,
+do `Tifão.exe`). WebM com transparência (VP8/VP9 com alfa) mantém o fundo transparente. Funciona em personagens, camadas,
 tokens de jogador e no chat.
 
 ## Cores, pincel, balde e área
@@ -190,11 +190,11 @@ tokens de jogador e no chat.
 - **FPS:** F3 (ou o botão "Mostrar FPS") mostra o FPS; a escolha fica salva em `settings.json`.
 - **Qualidade das imagens:** cada imagem é reduzida pra no máximo 2000 px de lado (e gravada sem perda quando é desenho chapado). Pra mudar, edite `max_image_side` no `settings.json` (256 a 4096). Quanto maior, mais nítido e mais memória de vídeo: uma imagem de 2000 px gasta uns 21 MB. F3 mostra o total das imagens carregadas.
 - **Avisos das ações:** F4 (ou o botão "Avisos das ações na tela" na aba Ambiente) liga e desliga as mensagens curtas da barra de baixo ("Célula ocupada", "Tipo pego"...). Fica salvo em `settings.json`; a dica da ferramenta continua aparecendo.
-- **Uma janela só:** abrir o Lichal de novo traz a janela que já está aberta pra frente em vez de abrir outra. Pra abrir duas de propósito (mestre e jogador no mesmo PC), use `python main.py --multi` (ou `LICHAL_MULTI=1`).
+- **Uma janela só:** abrir o Tifão de novo traz a janela que já está aberta pra frente em vez de abrir outra. Pra abrir duas de propósito (mestre e jogador no mesmo PC), use `python main.py --multi` (ou `TIFAO_MULTI=1`).
 
 ## Personagem em arquivo (.json)
 
-Em **Meus**: *Importar* / *Exportar*; no cartão do token: *Exportar personagem* (leva o nome, as camadas e os tamanhos 3D/2D). O arquivo carrega as imagens dentro, então não quebra ao mover a pasta nem ao atualizar o Lichal. O jogador conectado também importa (e "Usar o último" repete o último arquivo). Imagens importadas ficam em `tokens/importados/`.
+Em **Meus**: *Importar* / *Exportar*; no cartão do token: *Exportar personagem* (leva o nome, as camadas e os tamanhos 3D/2D). O arquivo carrega as imagens dentro, então não quebra ao mover a pasta nem ao atualizar o Tifão. O jogador conectado também importa (e "Usar o último" repete o último arquivo). Imagens importadas ficam em `tokens/importados/`.
 
 ## Mapas grandes (cidades)
 
@@ -248,13 +248,13 @@ Tudo está em `vtt/net.py` (sockets) e `vtt/session.py` (regras do mestre e do j
 1 Limpo, 2 Chuva, 3 Trovoada (chuva de lado com relâmpagos), 4 Neve, 5 Neblina, 6 Tempestade de areia,
 7 Cinzas (flocos e brasas), 8 Vagalumes (só de noite), 9 Aurora (só de noite).
 
-## Pacote para Windows (Lichal.exe)
+## Pacote para Windows (Tifão.exe)
 
-`uv run --with ziglang python tools/build_windows.py ~/lichal-win` (fish, dentro da pasta do projeto; sem uv:
-`pip install ziglang` e `python3 tools/build_windows.py ~/lichal-win`) monta o pacote a partir de qualquer sistema:
+`uv run --with ziglang python tools/build_windows.py ~/tifao-win` (fish, dentro da pasta do projeto; sem uv:
+`pip install ziglang` e `python3 tools/build_windows.py ~/tifao-win`) monta o pacote a partir de qualquer sistema:
 baixa o Python 3.12 para Windows (confere o SHA256), instala as rodas win64 de moderngl, glfw, numpy, pillow e
-pypdfium2 (usado pelo mod Fichas), compila o lançador `tools/launcher.c` com o Zig e zipa tudo. Quem recebe descompacta e abre `Lichal.exe`,
-sem instalar nada. Erros ficam em `lichal.log`. Caminhos absolutos do Linux salvos em salas não existem no Windows:
+pypdfium2 (usado pelo mod Fichas), compila o lançador `tools/launcher.c` com o Zig e zipa tudo. Quem recebe descompacta e abre `Tifão.exe`,
+sem instalar nada. Erros ficam em `tifao.log`. Caminhos absolutos do Linux salvos em salas não existem no Windows:
 use imagens dentro de `tokens/`.
 
 ## Estrutura
@@ -273,7 +273,7 @@ use imagens dentro de `tokens/`.
     vtt/panels.py       painéis, vistas e janela "novo personagem"
     vtt/filedialog.py   seletor de arquivo do sistema (kdialog, zenity ou tkinter)
     main.py             janela, input, ferramentas, loop
-    tools/              build_windows.py e launcher.c (Lichal.exe, compilado com Zig)
+    tools/              build_windows.py e launcher.c (Tifão.exe, compilado com Zig)
     fonts/              DejaVu Sans (vai junto, pra interface igual em qualquer sistema)
     tests/              lógica, modelo, UI e render offscreen
 
@@ -383,7 +383,7 @@ Veja `docs/TUTORIAL_ANDARES.md` e o exemplo `examples/casa_dois_andares.json`.
 O jogador também escolhe o andar que quer ver (gaveta Jogador > ANDARES). Vale só na tela dele; não muda o que o mestre e os outros veem.
 
 ## Requisitos
-- **Mínimo:** Windows 10/Linux 64 bits, 2 núcleos, 4 GB de RAM (o Lichal usa uns 200–400 MB), placa de vídeo com OpenGL 3.3 (Intel HD 4000 / UHD 600 em diante) e driver atualizado. Rede: porta TCP 47800 liberada (ou uma VPN: Radmin/Haguichi/ZeroTier).
+- **Mínimo:** Windows 10/Linux 64 bits, 2 núcleos, 4 GB de RAM (o Tifão usa uns 200–400 MB), placa de vídeo com OpenGL 3.3 (Intel HD 4000 / UHD 600 em diante) e driver atualizado. Rede: porta TCP 47800 liberada (ou uma VPN: Radmin/Haguichi/ZeroTier).
 - **Confortável:** 4 núcleos, 8 GB, Intel Iris Xe/UHD 620+ ou GPU dedicada. Cenas grandes com muitas luzes ficam mais pesadas na GPU integrada; F3 mostra o FPS.
 - Rodando do código-fonte: Python 3.11+ com `moderngl`, `glfw`, `numpy` e `pillow` (`requirements.txt`). O pacote do Windows (`tools/build_windows.py`) não precisa de Python instalado.
 
@@ -446,7 +446,7 @@ Mod `cameras`: enquadre a vista (3D e 2D), "Salvar vista atual" e ela vira uma c
 No cartão do token (mestre): **Montar em...** e clique no veículo/montaria: o token senta num lugar livre (grade de 2 colunas que cresce com o tamanho do veículo), mantém o tamanho e anda junto quando o veículo se move; no 3D fica um pouco mais alto, sentado. **Descer** solta; **Selecionar veículo** (no passageiro) e **Selecionar** (por passageiro, no veículo) ajudam quando há aglomeração; **Descer/soltar todos** esvazia o veículo. "Anexar (encolhe)" continua como antes. O lugar (`seat`) viaja pela rede.
 
 ## Importar em lote
-Com o modo de construção aberto, solte no Lichal uma **pasta** (pack de monstros, por exemplo) ou vários `.json` de personagem de uma vez: todos entram na lista Personagens. Arquivos inválidos são ignorados e listados no terminal.
+Com o modo de construção aberto, solte no Tifão uma **pasta** (pack de monstros, por exemplo) ou vários `.json` de personagem de uma vez: todos entram na lista Personagens. Arquivos inválidos são ignorados e listados no terminal.
 
 ## Erros de conexão
 A mensagem diz se é falta de rota (VPN desligada), tempo esgotado (firewall do mestre) ou sala fechada nessa porta.
@@ -480,15 +480,15 @@ Ferramenta Área: o botão **Forma** alterna retângulo / diagonal \ / diagonal 
 
 ## Licença
 
-Lichal é distribuído sob a **GNU AGPL-3.0** (arquivo `LICENSE`). Em resumo: você pode usar, estudar e modificar à vontade, mas se alterar o código e distribuir, ou deixar outras pessoas usarem sua versão modificada pela rede, precisa disponibilizar o código-fonte dessas alterações sob a mesma licença. Os mods seguem a mesma regra, a menos que o autor indique outra licença no próprio `mod.json`.
+Tifão é distribuído sob a **GNU AGPL-3.0** (arquivo `LICENSE`). Em resumo: você pode usar, estudar e modificar à vontade, mas se alterar o código e distribuir, ou deixar outras pessoas usarem sua versão modificada pela rede, precisa disponibilizar o código-fonte dessas alterações sob a mesma licença. Os mods seguem a mesma regra, a menos que o autor indique outra licença no próprio `mod.json`.
 
 ### Sem Internet
 Se o seu computador estiver sem rede ao entrar numa sala, a mensagem de erro agora diz "Sem conexão com a Internet" (em vez de culpar o firewall ou o mestre). Salas na mesma rede local (192.168.x.x, 10.0.x.x) e no próprio computador continuam funcionando offline.
 
 ### Contorno (paredes e pisos por pontos)
-Na ferramenta Área, o botão **Contorno** deixa você clicar vários pontos em vez de arrastar um retângulo: o Lichal liga os pontos em ordem com o tipo escolhido (parede, cerca, porta...) e fecha o último no primeiro. **Piso dentro** e **Teto em cima** preenchem o interior da forma (qualquer formato, não só retângulo). Enter constrói, Backspace volta um ponto, Esc cancela. Tudo é desfeito com um único Ctrl+Z.
+Na ferramenta Área, o botão **Contorno** deixa você clicar vários pontos em vez de arrastar um retângulo: o Tifão liga os pontos em ordem com o tipo escolhido (parede, cerca, porta...) e fecha o último no primeiro. **Piso dentro** e **Teto em cima** preenchem o interior da forma (qualquer formato, não só retângulo). Enter constrói, Backspace volta um ponto, Esc cancela. Tudo é desfeito com um único Ctrl+Z.
 
-**Caminho (estrada, rio, trilha):** dentro do Contorno, o botão **Caminho** troca a forma fechada por uma linha aberta: você clica os pontos por onde ela passa e o Lichal faz chão, na cor escolhida, com a largura que você definir (botões − e +, de 1 a 15 casas, pontas arredondadas). Pinte de azul pra rio, marrom pra trilha, cinza pra rua. Enter constrói, num único Ctrl+Z.
+**Caminho (estrada, rio, trilha):** dentro do Contorno, o botão **Caminho** troca a forma fechada por uma linha aberta: você clica os pontos por onde ela passa e o Tifão faz chão, na cor escolhida, com a largura que você definir (botões − e +, de 1 a 15 casas, pontas arredondadas). Pinte de azul pra rio, marrom pra trilha, cinza pra rua. Enter constrói, num único Ctrl+Z.
 
 ### Gatilhos (alavanca, botão, porta secreta, armadilha)
 Selecione qualquer objeto (uma caixa, um modelo 3D de alavanca...) e use **Ligar a...** no cartão do objeto; depois clique na célula que ele vai controlar (ela fica marcada em rosa). No modo Jogar, quem clicar no gatilho (o mestre ou qualquer jogador) aciona: **porta** abre/fecha, **luz** acende/apaga, e **qualquer outra coisa** aparece/some pros jogadores. Pra uma porta secreta, deixe a parede escondida (H) e ligue a alavanca nela; pra uma armadilha, esconda o buraco/relevo e ligue um botão. O jogador só vê que dá pra clicar, nunca o alvo. **Soltar ligação** desfaz.
@@ -500,7 +500,7 @@ Selecione caixa, parede, chão, laje, teto ou relevo e use **Topo na cor escolhi
 Com um objeto (ou vários) selecionado: **Alt + setas** move 1 casa, **Alt + PgUp/PgDn** sobe/desce 0,25 (Shift multiplica por 5). As setas acompanham a câmera: "seta pra cima" empurra pra frente de quem olha, não pro norte do mapa. Sem Alt, as setas continuam redimensionando.
 
 ### Câmera ao vivo
-No mod **Câmeras**, o botão **Ao vivo** de cada câmera salva abre uma janelinha no canto do 3D mostrando o que aquela câmera vê, sem mexer na sua vista (~10 quadros por segundo, pra não pesar). Dá pra vigiar um cantinho do mapa enquanto trabalha em outro. **Fechar** na janelinha encerra. Precisa do Lichal com o núcleo novo; no antigo o botão só avisa.
+No mod **Câmeras**, o botão **Ao vivo** de cada câmera salva abre uma janelinha no canto do 3D mostrando o que aquela câmera vê, sem mexer na sua vista (~10 quadros por segundo, pra não pesar). Dá pra vigiar um cantinho do mapa enquanto trabalha em outro. **Fechar** na janelinha encerra. Precisa do Tifão com o núcleo novo; no antigo o botão só avisa.
 
 ### Distância de desenho
 Na aba Ambiente, **Distância de desenho** (sem limite / longe 120 / média 70 / curta 40 casas) para de desenhar blocos e terreno muito longe da câmera. Em mapas enormes (castelo com milhares de peças) aumenta bastante o FPS; o limite nunca é menor que o zoom atual, então o que está perto nunca some. Fica salvo.

@@ -1,4 +1,4 @@
-"""Mods do Lichal: pastas em mods/<nome>/ com um mod.json (e, se tiver código, um mod.py).
+"""Mods do Tifão: pastas em mods/<nome>/ com um mod.json (e, se tiver código, um mod.py).
 
 O programa não sabe nada de nenhum mod específico: ele só carrega a pasta e entrega ao mod uma "API" com os
 encaixes (botão na barra, janela/painel por cima, teclado, arrastar arquivo, chat, dados guardados).
@@ -60,7 +60,7 @@ def _check(data):
             return f"falta o campo '{k}'"
     try:
         if int(str(data.get("min_version", "1")).split(".")[0]) > API_VERSION:
-            return "pede uma versão mais nova do Lichal"
+            return "pede uma versão mais nova do Tifão"
     except ValueError:
         return "min_version inválido"
     return ""
@@ -307,7 +307,7 @@ class ModManager:
     def _load(self, m):
         api = ModAPI(self, m)
         try:
-            spec = importlib.util.spec_from_file_location(f"lichal_mod_{m.id}", m.code)
+            spec = importlib.util.spec_from_file_location(f"tifao_mod_{m.id}", m.code)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             m.api = api

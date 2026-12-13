@@ -1,5 +1,5 @@
 """Vídeos curtos (.webm, .mp4...) viram WebP animado, que o resto do programa já sabe usar.
-Precisa do ffmpeg instalado (no Linux: `sudo pacman -S ffmpeg`; no Windows: ffmpeg.exe no PATH ou ao lado do Lichal.exe).
+Precisa do ffmpeg instalado (no Linux: `sudo pacman -S ffmpeg`; no Windows: ffmpeg.exe no PATH ou ao lado do Tifão.exe).
 Preserva a transparência de .webm VP8/VP9 com canal alfa."""
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def convert_video(path, dest_dir=MEDIA_DIR, progress=None, cancel=None):
     out = os.path.join(dest_dir, f"{key}.webp")
     if os.path.isfile(out):
         return normalize_path(out)
-    tmp = tempfile.mkdtemp(prefix="lichal-vid-")
+    tmp = tempfile.mkdtemp(prefix="tifao-vid-")
     try:
         vf = f"fps={FPS},scale='min({SIDE},iw)':'min({SIDE},ih)':force_original_aspect_ratio=decrease,format=rgba"
         base = [ff, "-hide_banner", "-loglevel", "error", "-y"]

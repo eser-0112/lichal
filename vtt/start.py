@@ -202,7 +202,7 @@ class StartScreen:
         heights = {"menu": 372, "new": 500, "open": 120 + VISIBLE_ROWS * ROW_H + 120, "join": 380}
         ch = heights[self.page]
         x0, y0 = (W - cw) / 2, max((H - ch) / 2, 16)
-        ui.text(W / 2 - ui.text_width("Lichal") / 2, max(y0 - 54, 6), "Lichal", TEXT)
+        ui.text(W / 2 - ui.text_width("Tifão") / 2, max(y0 - 54, 6), "Tifão", TEXT)
         ui.panel(x0, y0, cw, ch)
         ui.rect(x0, y0, cw, 3, ACCENT)
         x, w = x0 + 28, cw - 56
