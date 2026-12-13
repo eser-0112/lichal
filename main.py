@@ -2309,15 +2309,22 @@ class App:
             self.say("Selecione um token (ou escolha um personagem em Meus) pra exportar", 3.0)
             return
         self._export_src = src
-        if self.picker.start(tag=("char", "export"), kind="json", save=True, title="Salvar personagem (.json)"):
+        if self.picker.start(tag=("char", "export"), kind="json", save=True, title="Salvar personagem (.json)",
+                             filename=(re.sub(r"[^\w\- ]+", "_", src[0]).strip() or "personagem") + ".json",
+                             start_dir=self._last_export_dir()):
             self.say("Escolha onde salvar na janela do sistema...", 5.0)
         else:
             self.say("Já tem um seletor de arquivo aberto")
+
+    def _last_export_dir(self):
+        d = getattr(self, "_export_dir", "")
+        return d if d and os.path.isdir(d) else os.path.expanduser("~")
 
     def export_character_file(self, path):
         src = getattr(self, "_export_src", None)
         if src is None:
             return False
+        self._export_dir = os.path.dirname(os.path.abspath(path))
         if not path.lower().endswith(".json"):
             path += ".json"
         try:

@@ -453,3 +453,15 @@ def test_imagem_apagada_continua_exportando(tmp_path, monkeypatch):
         assert False
     except ValueError:
         pass
+
+
+def test_salvar_json_sugere_nome_do_token():
+    from vtt import filedialog
+    import shutil
+    orig = shutil.which
+    shutil.which = lambda n: "/x/kdialog" if n == "kdialog" else None
+    try:
+        cmd = filedialog.build_command("/home/x", kind="json", save=True, filename="Goblin.json")
+    finally:
+        shutil.which = orig
+    assert cmd[2] == "/home/x/Goblin.json"

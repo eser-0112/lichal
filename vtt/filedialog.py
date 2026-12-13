@@ -21,9 +21,11 @@ _TK_SCRIPT = (
 JSON_EXTS = "*.json"
 
 
-def build_command(start_dir=None, multiple=False, title="Escolha a imagem", kind="image", save=False):
+def build_command(start_dir=None, multiple=False, title="Escolha a imagem", kind="image", save=False, filename=""):
     """Comando do primeiro diálogo disponível no sistema. kind: "image" ou "json"; save=True pergunta onde salvar."""
     start = start_dir or os.path.expanduser("~")
+    if save and filename:
+        start = os.path.join(start, filename)       # o nome já vem preenchido no campo de salvar
     exts, label = {"json": (JSON_EXTS, "Cenas do VTT (.json)"),
                    "model": ("*.stl *.obj *.ply *.glb", "Modelos 3D (STL, OBJ, PLY, GLB)"),
                    "dd2vtt": ("*.dd2vtt *.df2vtt *.uvtt", "Mapas Dungeondraft (.dd2vtt)"),
@@ -45,7 +47,7 @@ def build_command(start_dir=None, multiple=False, title="Escolha a imagem", kind
         return cmd
     fn = "asksaveasfilename" if save else "askopenfilenames"
     script = ("import tkinter as tk\nfrom tkinter import filedialog\nr = tk.Tk(); r.withdraw()\n"
-              f"ps = filedialog.{fn}(title={title!r}, filetypes=[({label!r}, {exts!r})])\n"
+              f"ps = filedialog.{fn}(title={title!r}, filetypes=[({label!r}, {exts!r})]" + (f", initialfile={filename!r}" if save and filename else "") + ")\n"
               "print('\\n'.join(ps) if isinstance(ps, (list, tuple)) else ps)\n")
     return [sys.executable, "-c", script]
 
@@ -59,11 +61,11 @@ class FilePicker:
     def busy(self):
         return self._thread is not None and self._thread.is_alive()
 
-    def start(self, tag=None, start_dir=None, multiple=False, title="Escolha a imagem", kind="image", save=False):
+    def start(self, tag=None, start_dir=None, multiple=False, title="Escolha a imagem", kind="image", save=False, filename=""):
         """Abre o diálogo. `tag` volta junto do resultado (diz pra que era a escolha). False se já tem um aberto."""
         if self.busy:
             return False
-        cmd = build_command(start_dir, multiple, title, kind, save)
+        cmd = build_command(start_dir, multiple, title, kind, save, filename)
         self._thread = threading.Thread(target=self._run, args=(tag, cmd, save), daemon=True)
         self._thread.start()
         return True
