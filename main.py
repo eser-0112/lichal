@@ -202,7 +202,6 @@ class App:
         self.objects = ObjectLibrary()
         self.prefabs = PrefabLibrary()
         self.picker = FilePicker()
-        self.guard_images()
 
         # estado da interface (lido pelos painéis)
         self.tool = "select"
@@ -357,7 +356,6 @@ class App:
         scene = self.store.load_scene(room)
         self.scene = scene
         self.room = room
-        self.guard_images()
         self.screen = "room"
         self.selected = self.sel_prop = None
         self.dialog = None
@@ -2334,16 +2332,6 @@ class App:
             return False
         self.say(f"{src[0]} salvo em {os.path.basename(path)}", 4.0)
         return True
-
-    def guard_images(self):
-        """Guarda uma cópia de toda imagem de personagem/token que ainda existe (se o original sumir, não perde)."""
-        from vtt import images
-        layers = [l for c in self.characters.items for l in c.layers]
-        layers += [l for t in self.scene.tokens for l in t.layers]
-        for l in layers:
-            for src in (l.front, l.back, l.mini, l.down):
-                if src:
-                    images.guardar(src)
 
     def export_all_characters(self):
         """Salva todos os personagens de Meus (e os tokens da mesa que não estão em Meus) em .json, na pasta

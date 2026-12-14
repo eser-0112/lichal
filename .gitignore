@@ -4,5 +4,4 @@ __pycache__/
 .venv/
 *.lmesh
 .DS_Store
-imagens_guardadas/
 personagens_exportados/

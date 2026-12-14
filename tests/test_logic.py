@@ -431,30 +431,6 @@ def test_trigger_use_prop():
     assert Prop.from_dict(lever.to_dict()).target == "5,5" and lever.copy().target == "5,5"
 
 
-def test_imagem_apagada_continua_exportando(tmp_path, monkeypatch):
-    import json
-    from PIL import Image
-    from vtt import images, charfile
-    from vtt.scene import Layer
-    monkeypatch.setattr(images, "KEEP_DIR", str(tmp_path / "keep"))
-    f = tmp_path / "monstro.png"
-    Image.new("RGBA", (40, 60), (200, 30, 30, 255)).save(f)
-    images.guardar(str(f))
-    f.unlink()                                   # o original some
-    assert images.recuperar(str(f)) is not None
-    out = tmp_path / "m.json"
-    charfile.export_character(str(out), "Monstro", [Layer("Normal", str(f))])
-    data = json.load(open(out))
-    assert data["camadas"][0]["frente"]["dados"]
-    # sem cópia guardada e sem original: erro claro
-    g = tmp_path / "outro.png"
-    try:
-        charfile.export_character(str(tmp_path / "x.json"), "X", [Layer("Normal", str(g))])
-        assert False
-    except ValueError:
-        pass
-
-
 def test_salvar_json_sugere_nome_do_token():
     from vtt import filedialog
     import shutil
