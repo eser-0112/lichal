@@ -2784,3 +2784,13 @@ def test_blood_moon_weather_reddens_and_is_synced_name():
     assert e["ambient"][0] > 3 * e["ambient"][1] and e["light_color"][0] > 2.5 * e["light_color"][1]
     assert e["sky_top"][0] < e["sky"][0] and e["fog_density"] > apply_weather(day)["fog_density"]
     assert apply_weather(day)["blood"] == 0.0 and np.allclose(apply_weather(day)["sky"], day["sky"])
+
+
+def test_import_dialog_accepts_several_files(monkeypatch):
+    import main
+    app = object.__new__(main.App)
+    seen = {}
+    app.picker = type("P", (), {"start": lambda self, **k: seen.update(k) or True})()
+    app.say = lambda *a, **k: None
+    main.App.import_character_dialog(app)
+    assert seen["multiple"] is True and seen["tag"] == ("char", "import")

@@ -2295,7 +2295,8 @@ class App:
 
     # --- personagem em arquivo (.json com as imagens dentro)
     def import_character_dialog(self):
-        if self.picker.start(tag=("char", "import"), kind="json", title="Abrir personagem (.json)"):
+        if self.picker.start(tag=("char", "import"), kind="json", multiple=True,
+                             title="Abrir personagem(ns) (.json) — pode escolher vários"):
             self.say("Escolha o arquivo do personagem na janela do sistema...", 5.0)
         else:
             self.say("Já tem um seletor de arquivo aberto")
@@ -4201,7 +4202,10 @@ class App:
             return
         if tag and tag[0] == "char" and paths:
             if tag[1] == "import":
-                self.import_character_file(paths[0])
+                if len(paths) > 1:
+                    self.import_characters_bulk(paths)
+                else:
+                    self.import_character_file(paths[0])
             elif tag[1] == "export":
                 self.export_character_file(paths[0])
             return

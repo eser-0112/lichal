@@ -417,7 +417,7 @@ Os mods Fichas, Dados, Modificadores, Casa, Pistas, Painel do Mestre, Criador de
 - Modelos 3D têm dois botões de importar: **cenário** e **ser vivo**. Ao importar (ou colocar da biblioteca) um ser vivo, o programa abre sozinho a janela do token dele (nome e imagens); ao confirmar, o token entra no centro do modelo e acompanha o modelo: anda, gira e muda de tamanho junto, no 2D e no 3D. O ser vivo vai pra pasta "Seres vivos" da biblioteca. Apagar o token só solta o vínculo; pôr outro token em cima do modelo liga de novo.
 - A cor pintada num modelo 3D agora tinge o modelo (num modelo branco aparece a cor escolhida).
 
-- **Arquivo de personagem com 3D**: o `.json` de personagem pode levar também o modelo 3D (chave `modelo3d`, embutido). Ao importar (Meus > Importar), o personagem entra em Meus com todas as camadas 2D e o modelo vai pra biblioteca de objetos, na pasta "Seres vivos". Ao colocar esse ser vivo no mapa, o token entra sozinho (não pergunta nada). `charfile.export_character(..., model={"path": ..., "mscale": ..., "yaw": ..., "flip": ...})` gera o arquivo.
+- **Arquivo de personagem com 3D**: o `.json` de personagem pode levar também o modelo 3D (chave `modelo3d`, embutido). Ao importar (Meus > Importar; dá pra marcar vários arquivos de uma vez), o personagem entra em Meus com todas as camadas 2D e o modelo vai pra biblioteca de objetos, na pasta "Seres vivos". Ao colocar esse ser vivo no mapa, o token entra sozinho (não pergunta nada). `charfile.export_character(..., model={"path": ..., "mscale": ..., "yaw": ..., "flip": ...})` gera o arquivo.
 
 ### Como criar um personagem .json (2D + 3D) sozinho
 
