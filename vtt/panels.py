@@ -506,6 +506,13 @@ def _card_items(app):
                                    getattr(app, "toggle_light_bare", None))))
         elif k == "text":
             items += [("slider", 0, "Tamanho", 0.5, 4.0)]
+        if k not in ("image",):
+            items.append(("btn2", ("sel:mvl", "Mover: esquerda", getattr(app, "nudge_left", None)),
+                          ("sel:mvr", "Mover: direita", getattr(app, "nudge_right", None))))
+            items.append(("btn2", ("sel:mvf", "Mover: frente", getattr(app, "nudge_fwd", None)),
+                          ("sel:mvb", "Mover: trás", getattr(app, "nudge_back", None))))
+            items.append(("btn2", ("sel:mvu", "Subir", getattr(app, "nudge_up", None)),
+                          ("sel:mvd", "Descer", getattr(app, "nudge_down", None))))
         if k in ("box", "wall", "floor", "slab", "ceiling", "relief"):
             items.append(("btn2", ("sel:top", "Topo na cor escolhida", getattr(app, "set_top_color", None)),
                           ("sel:notop", "Tirar cor do topo", getattr(app, "clear_top_color", None))))

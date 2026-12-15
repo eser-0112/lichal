@@ -1103,6 +1103,13 @@ class App:
                 self.scene.sync_alive(q)
         self.commit(before, key=("nudge", "keys"))
 
+    def nudge_left(self): self.nudge_selected(right=-1)
+    def nudge_right(self): self.nudge_selected(right=1)
+    def nudge_fwd(self): self.nudge_selected(away=1)
+    def nudge_back(self): self.nudge_selected(away=-1)
+    def nudge_up(self): self.nudge_selected(dy=0.25)
+    def nudge_down(self): self.nudge_selected(dy=-0.25)
+
     def resize_selected(self, dx=0.0, dy=0.0, dz=0.0):
         if self.sel_group:
             props = self.group_props()
@@ -4004,7 +4011,7 @@ class App:
             self.nudge_token_scale((0.1 if key == glfw.KEY_PAGE_UP else -0.1) * (5 if mods & glfw.MOD_SHIFT else 1))  # tamanho do token (repete)
             return
         # mover o objeto selecionado com Alt + setas / PgUp / PgDn (repete ao segurar)
-        if (self.sel_prop is not None or self.sel_group) and mods & glfw.MOD_ALT and self.editing \
+        if (self.sel_prop is not None or self.sel_group) and mods & (glfw.MOD_ALT | glfw.MOD_CONTROL) and self.editing \
                 and not self.is_player and action != glfw.RELEASE:
             n = 5 if mods & glfw.MOD_SHIFT else 1
             moves = {glfw.KEY_RIGHT: (n, 0, 0), glfw.KEY_LEFT: (-n, 0, 0), glfw.KEY_UP: (0, n, 0),
