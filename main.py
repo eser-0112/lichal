@@ -3905,9 +3905,31 @@ class App:
     def _ctrl(self, mods):
         return bool(mods & glfw.MOD_CONTROL)
 
+    def _nudge_block_reason(self):
+        """Por que Alt/Ctrl + seta não moveria nada agora (frase pra mostrar na tela), ou None se vai mover."""
+        if self.screen == "start":
+            return "estou na tela inicial, entre numa sala"
+        act = self.mods.active() if self.mods is not None else None
+        if act is not None:
+            return f"o mod '{getattr(act[0], 'id', '?')}' está com o teclado (feche o painel dele)"
+        if self.dialog is not None or self.hex_focus or self.chat_open or self.numfield is not None:
+            return "tem uma janela/campo de texto aberto (aperte Esc)"
+        if self.is_player:
+            return "só o mestre move objetos"
+        if not self.editing:
+            return "não está no modo editar"
+        if self.sel_prop is None and not self.sel_group:
+            return "nenhum objeto do mapa selecionado" + (" (tem um token selecionado: token só anda arrastando)" if self.selected is not None else "")
+        return None
+
     def on_key(self, win, key, sc, action, mods):
         if action == glfw.RELEASE:
             return
+        if action == glfw.PRESS and mods & (glfw.MOD_ALT | glfw.MOD_CONTROL) and key in (
+                glfw.KEY_LEFT, glfw.KEY_RIGHT, glfw.KEY_UP, glfw.KEY_DOWN, glfw.KEY_PAGE_UP, glfw.KEY_PAGE_DOWN):
+            why = self._nudge_block_reason()
+            if why:
+                self.say(f"Mover com teclado: {why}", 4.0)
         if self.screen == "start":
             self._start_key(win, key, mods, action)
             return
