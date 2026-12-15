@@ -1479,6 +1479,9 @@ class App:
                                 for c in cells) if p is not None]
         else:
             made = self.scene.add_props_bulk(cells, kind, **dict(extra))
+            if kind == "model":
+                for p in made:
+                    self.scene.fit_model(p)
             if kind == "ceiling":
                 for p in made:
                     p.elev = self.scene.ceiling_elev_at(p.cell, extra.get("elev", 2.2))
@@ -2670,6 +2673,8 @@ class App:
         p = self.scene.add_prop(cell, kind=kind, **extra)
         if p is None and not quiet:
             self.say("Célula ocupada", 1.5)
+        elif p is not None and p.kind == "model" and p.model:
+            self.scene.fit_model(p)                     # modelo da paleta (ex.: caixa de madeira): pegada exata
         return p
 
     def _build_preview(self, cell):

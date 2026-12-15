@@ -217,7 +217,8 @@ MODEL_SCALE = (0.1, 40.0)   # tamanho do modelo 3D em células (maior lado)
 IMAGE_PPC = (8.0, 400.0)  # pixels por célula aceitos num mapa importado
 # o que a aba Mapa oferece: chave -> (tipo, rótulo, ajustes extras)
 BUILD_PALETTE = {
-    "box": ("box", "Caixa", {}),
+    "crate": ("model", "Caixa", {"model": "vtt/builtin/caixa_de_madeira.lmesh", "mscale": 1.0}),   # caixa de madeira 3D
+    "box": ("box", "Bloco", {}),
     "wall": ("wall", "Parede", {}),
     "window": ("wall", "Janela", {"win": True}),
     "door": ("door", "Porta", {}),

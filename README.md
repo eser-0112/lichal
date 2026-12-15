@@ -98,7 +98,7 @@ Mexer num slider ou arrastar o token é um passo só. Hora do dia, clima e camad
 
 Ferramenta **Construir** (B) e aba **Mapa** na esquerda escolhem o tipo. Clique ou arraste pra pintar.
 
-- **Caixa / Parede / Chão**: sólidos (menos o chão). Selecione e use os sliders (largura, altura, profundidade),
+- **Caixa** (caixa de madeira em 3D) **/ Bloco** (cubo liso que aceita cor, giro e cor do topo) **/ Parede / Chão**: sólidos (menos o chão). Selecione e use os sliders (largura, altura, profundidade),
   as setas do teclado (largura/profundidade) e PgUp/PgDn (altura). Passam de 1 célula: cobrem várias e bloqueiam todas
 - **Porta**: acompanha a parede automaticamente. **O** abre/fecha; fechada bloqueia token e luz, aberta deixa passar.
   **R** troca o lado do vão

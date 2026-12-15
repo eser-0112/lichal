@@ -441,3 +441,16 @@ def test_salvar_json_sugere_nome_do_token():
     finally:
         shutil.which = orig
     assert cmd[2] == "/home/x/Goblin.json"
+
+
+def test_paleta_caixa_de_madeira_3d():
+    from vtt.scene import BUILD_PALETTE, Scene
+    from vtt.images import resolve
+    import os
+    kind, label, extra = BUILD_PALETTE["crate"]
+    assert (kind, label) == ("model", "Caixa") and BUILD_PALETTE["box"][1] == "Bloco"
+    assert os.path.isfile(resolve(extra["model"]))
+    sc = Scene()
+    p = sc.add_prop((3, 3), kind=kind, **extra)
+    sc.fit_model(p)
+    assert p is not None and 0.9 < p.size[0] < 1.1 and 0.9 < p.size[1] < 1.2

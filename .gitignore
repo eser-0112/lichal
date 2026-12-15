@@ -5,3 +5,4 @@ __pycache__/
 *.lmesh
 .DS_Store
 personagens_exportados/
+!vtt/builtin/*.lmesh
