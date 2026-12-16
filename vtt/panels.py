@@ -443,6 +443,10 @@ def _card_items(app):
         tok = app.selected
         items.append(("btn2", ("sel:rotate", "Girar", app.rotate_selected), ("sel:flip", "Virar", app.flip_selected)))
         items.append(("btn2", ("sel:dup", "Duplicar", app.duplicate_selected), ("sel:link", "Link", app.link_dialog)))
+        items.append(("btn2", ("sel:mvl", "Mover: esq.", getattr(app, "nudge_left", None)),
+                      ("sel:mvr", "Mover: direita", getattr(app, "nudge_right", None))))
+        items.append(("btn2", ("sel:mvf", "Mover: frente", getattr(app, "nudge_fwd", None)),
+                      ("sel:mvb", "Mover: trás", getattr(app, "nudge_back", None))))
         items.append(("btn1", ("sel:exportchar", "Exportar personagem",
                                getattr(app, "export_character_dialog", None))))
         if tok.link:
@@ -507,7 +511,7 @@ def _card_items(app):
         elif k == "text":
             items += [("slider", 0, "Tamanho", 0.5, 4.0)]
         if k not in ("image",):
-            items.append(("btn2", ("sel:mvl", "Mover: esquerda", getattr(app, "nudge_left", None)),
+            items.append(("btn2", ("sel:mvl", "Mover: esq.", getattr(app, "nudge_left", None)),
                           ("sel:mvr", "Mover: direita", getattr(app, "nudge_right", None))))
             items.append(("btn2", ("sel:mvf", "Mover: frente", getattr(app, "nudge_fwd", None)),
                           ("sel:mvb", "Mover: trás", getattr(app, "nudge_back", None))))

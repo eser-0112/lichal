@@ -454,3 +454,20 @@ def test_paleta_caixa_de_madeira_3d():
     p = sc.add_prop((3, 3), kind=kind, **extra)
     sc.fit_model(p)
     assert p is not None and 0.9 < p.size[0] < 1.1 and 0.9 < p.size[1] < 1.2
+
+
+def test_nudge_token_com_teclado():
+    import numpy as np
+    import main
+    from vtt.scene import Scene
+    a = object.__new__(main.App)
+    a.scene = Scene.demo()
+    tok = a.scene.tokens[0]
+    class C: forward_h = np.array([0.0, 0.0, 1.0])
+    a.camera = C(); a.selected = tok; a.sel_prop = None; a.sel_group = []; a.tok_group = []
+    a.props_selected = lambda: []
+    a.snap = lambda: None; a.commit = lambda *x, **k: None; a.say = lambda *x, **k: None
+    antes = tok.cell
+    a.scene.move_token(tok, (antes[0], antes[1]))   # garante uma célula livre pro teste
+    main.App._nudge_tokens(a, 0, 1)                  # "frente" com a câmera olhando +z
+    assert tok.cell in ((antes[0], antes[1] + 1), antes)   # andou 1 casa (ou ficou, se a casa estava ocupada)

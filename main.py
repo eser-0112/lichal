@@ -1082,6 +1082,9 @@ class App:
         """Alt+setas: move os objetos selecionados 1 casa (Shift: 5) pra direita/pra frente da câmera, e Alt+PgUp/PgDn
         sobe/desce 0,25 (Shift: 1). Os eixos acompanham a câmera: "pra frente" é o lado do mundo mais perto do olhar."""
         props = [q for q in self.props_selected() if q in self.scene.props]
+        if not props and self.selected is not None:
+            self._nudge_tokens(right, away)          # sem objeto selecionado: anda o token (ou o grupo)
+            return
         if not props:
             return
         f = self.camera.forward_h
@@ -1102,6 +1105,33 @@ class App:
                 q.elev = max(0.0, min(ELEV_MAX, round(q.elev + dy, 3)))
                 self.scene.sync_alive(q)
         self.commit(before, key=("nudge", "keys"))
+
+    def _nudge_tokens(self, right, away):
+        targets = [t for t in self.token_targets() if not t.ride]
+        if not targets:
+            self.say("Esse token acompanha um modelo 3D: mova o modelo", 3.0)
+            return
+        f = self.camera.forward_h
+        fx, fz = float(f[0]), float(f[2])
+        fwd = (1 if fx > 0 else -1, 0) if abs(fx) >= abs(fz) else (0, 1 if fz > 0 else -1)
+        rgt = (-fwd[1], fwd[0])
+        dx, dz = rgt[0] * right + fwd[0] * away, rgt[1] * right + fwd[1] * away
+        if not (dx or dz):
+            return
+        before = self.snap()
+        ok = 0
+        for t in sorted(targets, key=lambda t: -(dx * t.cell[0] + dz * t.cell[1])):
+            step = (1 if dx > 0 else -1 if dx < 0 else 0, 1 if dz > 0 else -1 if dz < 0 else 0)
+            moved = False
+            for _ in range(max(abs(dx), abs(dz))):          # Shift anda 5 casas, parando onde bater
+                if not self.scene.move_token(t, (t.cell[0] + step[0], t.cell[1] + step[1])):
+                    break
+                moved = True
+            ok += moved
+        if not ok:
+            self.say("Não dá pra ir pra lá: tem algo no caminho", 1.5)
+            return
+        self.commit(before, key=("nudge", "tokens"))
 
     def nudge_left(self): self.nudge_selected(right=-1)
     def nudge_right(self): self.nudge_selected(right=1)
@@ -3917,10 +3947,10 @@ class App:
             return "tem uma janela/campo de texto aberto (aperte Esc)"
         if self.is_player:
             return "só o mestre move objetos"
+        if self.sel_prop is None and not self.sel_group:
+            return None if self.selected is not None else "nada selecionado (clique num objeto ou token)"
         if not self.editing:
             return "não está no modo editar"
-        if self.sel_prop is None and not self.sel_group:
-            return "nenhum objeto do mapa selecionado" + (" (tem um token selecionado: token só anda arrastando)" if self.selected is not None else "")
         return None
 
     def on_key(self, win, key, sc, action, mods):
@@ -4034,8 +4064,9 @@ class App:
             self.nudge_token_scale((0.1 if key == glfw.KEY_PAGE_UP else -0.1) * (5 if mods & glfw.MOD_SHIFT else 1))  # tamanho do token (repete)
             return
         # mover o objeto selecionado com Alt + setas / PgUp / PgDn (repete ao segurar)
-        if (self.sel_prop is not None or self.sel_group) and mods & (glfw.MOD_ALT | glfw.MOD_CONTROL) and self.editing \
-                and not self.is_player and action != glfw.RELEASE:
+        tok_mode = self.sel_prop is None and not self.sel_group and self.selected is not None
+        if (((self.sel_prop is not None or self.sel_group) and self.editing) or tok_mode) \
+                and mods & (glfw.MOD_ALT | glfw.MOD_CONTROL) and not self.is_player and action != glfw.RELEASE:
             n = 5 if mods & glfw.MOD_SHIFT else 1
             moves = {glfw.KEY_RIGHT: (n, 0, 0), glfw.KEY_LEFT: (-n, 0, 0), glfw.KEY_UP: (0, n, 0),
                      glfw.KEY_DOWN: (0, -n, 0), glfw.KEY_PAGE_UP: (0, 0, 0.25 * n), glfw.KEY_PAGE_DOWN: (0, 0, -0.25 * n)}
