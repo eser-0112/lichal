@@ -53,9 +53,31 @@ def build_command(start_dir=None, multiple=False, title="Escolha a imagem", kind
 
 
 class FilePicker:
-    def __init__(self):
+    def __init__(self, dirs=None, on_change=None):
         self._q = queue.Queue()
         self._thread = None
+        self.dirs = dict(dirs or {})         # tipo de arquivo -> última pasta usada ("any" vale pra qualquer tipo)
+        self.on_change = on_change           # chamado com o dicionário quando a pasta lembrada muda
+
+    def last_dir(self, kind):
+        for k in (kind, "any"):
+            d = self.dirs.get(k)
+            if d and os.path.isdir(d):
+                return d
+        return None
+
+    def _remember(self, kind, paths):
+        if not paths:
+            return
+        d = os.path.dirname(os.path.abspath(paths[0]))
+        if not os.path.isdir(d) or (self.dirs.get(kind) == d and self.dirs.get("any") == d):
+            return
+        self.dirs[kind] = self.dirs["any"] = d
+        if self.on_change is not None:
+            try:
+                self.on_change(dict(self.dirs))
+            except Exception:
+                pass
 
     @property
     def busy(self):
@@ -65,12 +87,12 @@ class FilePicker:
         """Abre o diálogo. `tag` volta junto do resultado (diz pra que era a escolha). False se já tem um aberto."""
         if self.busy:
             return False
-        cmd = build_command(start_dir, multiple, title, kind, save, filename)
-        self._thread = threading.Thread(target=self._run, args=(tag, cmd, save), daemon=True)
+        cmd = build_command(start_dir or self.last_dir(kind), multiple, title, kind, save, filename)
+        self._thread = threading.Thread(target=self._run, args=(tag, cmd, save, kind), daemon=True)
         self._thread.start()
         return True
 
-    def _run(self, tag, cmd, save=False):
+    def _run(self, tag, cmd, save=False, kind="image"):
         paths = []
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
@@ -79,6 +101,7 @@ class FilePicker:
                 paths = [p for p in paths if os.path.isfile(p)]
         except Exception as e:
             print(f"[seletor de arquivo] falhou: {e}")
+        self._remember(kind, paths)
         self._q.put((tag, paths))
 
     def poll(self):

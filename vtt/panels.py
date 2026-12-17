@@ -501,7 +501,11 @@ def _card_items(app):
         elif k == "image":
             items += [("slider", "ppc", "Px/célula", 8.0, 400.0)]
         elif k == "model":
-            items += [("slider", "mscale", "Tamanho", 0.25, 20.0), ("slider", "yaw", "Giro", 0.0, 360.0)]
+            items += [("slider", "mscale", "Tamanho", 0.25, 20.0), ("slider", "mw", "Largura", 0.2, 4.0),
+                      ("slider", "mh", "Altura", 0.2, 4.0), ("slider", "md", "Profundidade", 0.2, 4.0),
+                      ("slider", "yaw", "Giro", 0.0, 360.0)]
+            items.append(("btn1", ("sel:solid", "Colisão: ligada" if p.solid else "Colisão: desligada (clique pra ligar)",
+                                   getattr(app, "toggle_model_solid", None))))
         elif k == "plant":
             items += [("slider", 0, "Largura", 0.3, 4.0), ("slider", 1, "Altura", 0.3, 30.0)]
         elif k == "light":
@@ -534,6 +538,7 @@ def _card_items(app):
             items.append(("nums", SIZE_FIELDS[k]))
         if k == "model":
             items.append(("fields", [("mscale", "Tam"), ("yaw", "Giro")]))
+            items.append(("fields", [("mw", "Larg"), ("mh", "Alt")]))
         elif k in ROT_KINDS:
             items.append(("fields", [("yaw", "Giro")]))
         elif k == "light":
@@ -606,6 +611,8 @@ def _slider_value(p, axis):
         return p.ppc
     if axis in ("mscale", "yaw"):
         return getattr(p, axis)
+    if axis in ("mw", "mh", "md"):
+        return p.stretch[("mw", "mh", "md").index(axis)]
     if axis == "elev":
         return p.elev
     return p.size[axis]
@@ -639,14 +646,14 @@ def _draw_card(ui, app, x, w, top):
             p = app.selected if axis in ("tw", "th", "tall", "t2", "walk", "aura") else app.sel_prop
             v = _slider_value(p, axis)
             unit = " s" if axis == "walk" else " casas" if axis == "aura" else " céls" if axis in ("radius", "glow") else ("x" if axis in ("tw", "th", "tall", "t2") else
-                                                     (" px" if axis == "ppc" else (" céls" if axis == "mscale" else ("°" if axis == "yaw" else ""))))
+                                                     (" px" if axis == "ppc" else (" céls" if axis == "mscale" else ("°" if axis == "yaw" else ("x" if axis in ("mw", "mh", "md") else "")))))
             if axis == "radius":
                 fn = app.set_prop_radius
             elif axis == "glow":
                 fn = app.set_prop_glow
             elif axis == "ppc":
                 fn = app.set_image_ppc
-            elif axis in ("mscale", "yaw"):
+            elif axis in ("mscale", "yaw", "mw", "mh", "md"):
                 fn = lambda val, a=axis: app.set_model_field(a, val)
             elif axis == "elev":
                 fn = app.set_prop_elev

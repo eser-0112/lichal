@@ -772,7 +772,7 @@ class Renderer:
     @staticmethod
     def _prop_sig(p):
         return (p.kind, p.cell, p.size, p.color, p.orient, p.open, p.double, p.swing, p.hidden, p.elev, p.win, p.bare, p.top) + (
-            (p.model, p.mscale, p.yaw, p.flip) if p.model else ()) + (p.yaw, p.tex)
+            (p.model, p.mscale, p.yaw, p.flip, p.stretch) if p.model else ()) + (p.yaw, p.tex)
 
     def tex_layer(self, name):
         """Camada da textura `name` no array (carrega na primeira vez). -1 = sem textura / não deu pra carregar."""
@@ -981,7 +981,7 @@ class Renderer:
                               + (tuple(dim(p.top)) if p.top else (-1.0, 0.0, 0.0)))
             if p.kind == "model" and p.model:
                 try:
-                    chunks.append(_pad_uvt(models.vertices(resolve(p.model), p.flip, p.mscale, p.yaw, *_model_pos(p),
+                    chunks.append(_pad_uvt(models.vertices(resolve(p.model), p.flip, p.mscale, p.yaw, *_model_pos(p), stretch=tuple(p.stretch),
                                                            tint=tuple(c * h for c, h in zip(p.color, (0.5, 0.4, 0.8) if p.hidden else (1, 1, 1))))))
                 except (models.ModelError, OSError):
                     pass                                   # arquivo sumiu/ruim: o objeto só não aparece

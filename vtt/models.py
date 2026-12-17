@@ -520,22 +520,24 @@ def prepared(path, flip=0):
     return res
 
 
-def extent(path, flip, scale, yaw):
-    """Tamanho (x, y, z) do modelo depois de escala e giro."""
+def extent(path, flip, scale, yaw, stretch=(1.0, 1.0, 1.0)):
+    """Tamanho (x, y, z) do modelo depois de escala, esticar (largura, altura, profundidade) e giro."""
     pos, _ = prepared(path, flip)
+    sx, sy, sz = stretch
     a = math.radians(yaw)
     c, s = math.cos(a), math.sin(a)
-    xs = pos[:, 0] * c + pos[:, 2] * s
-    zs = -pos[:, 0] * s + pos[:, 2] * c
-    return (float(xs.max() - xs.min()) * scale, float(pos[:, 1].max()) * scale, float(zs.max() - zs.min()) * scale)
+    px, pz = pos[:, 0] * sx, pos[:, 2] * sz
+    xs = px * c + pz * s
+    zs = -px * s + pz * c
+    return (float(xs.max() - xs.min()) * scale, float(pos[:, 1].max()) * sy * scale, float(zs.max() - zs.min()) * scale)
 
 
-def vertices(path, flip, scale, yaw, cx, y0, cz, tint=None):
+def vertices(path, flip, scale, yaw, cx, y0, cz, tint=None, stretch=(1.0, 1.0, 1.0)):
     """Vértices prontos pro render (n, 9): posição, normal plana por face e cor. O centro do modelo vai pra (cx, cz)."""
     pos, col = prepared(path, flip)
     a = math.radians(yaw)
     c, s = math.cos(a), math.sin(a)
-    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    x, y, z = pos[:, 0] * stretch[0], pos[:, 1] * stretch[1], pos[:, 2] * stretch[2]
     # centro do retângulo girado, pra bater com `extent` (a pegada é a caixa do modelo girado)
     xs, zs = x * c + z * s, -x * s + z * c
     ox, oz = (xs.max() + xs.min()) / 2, (zs.max() + zs.min()) / 2

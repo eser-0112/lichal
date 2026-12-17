@@ -252,6 +252,14 @@ def _clean_top(v):
     return c if len(c) == 3 else ()
 
 
+def _clean_stretch(v):
+    try:
+        c = tuple(_clamp(float(x), 0.1, 10.0) for x in v)
+    except (TypeError, ValueError):
+        return (1.0, 1.0, 1.0)
+    return c if len(c) == 3 else (1.0, 1.0, 1.0)
+
+
 def _clean_target(v):
     """Gatilho válido ("x,z" com dois inteiros) ou "" (sem ligação)."""
     try:
@@ -299,7 +307,53 @@ def merge_boxes(props):
     return out, rest
 
 
-_GEO_FIELDS = frozenset(("cell", "size", "yaw", "orient", "kind"))
+_GEO_FIELDS = frozenset(("cell", "size", "yaw", "orient", "kind", "solid", "stretch", "mscale"))
+
+
+_FOOT = {}
+
+
+def model_footprint(prop):
+    """Células (relativas ao canto do objeto) em que o modelo tem parede: faces de pé entre 0,25 e 1,3 m de altura.
+    O chão e o vão da porta ficam livres; o resultado fica em cache."""
+    from .images import resolve
+    from . import models
+    key = (prop.model, prop.flip, round(prop.mscale, 3), round(prop.yaw % 360, 2), tuple(round(v, 3) for v in prop.stretch),
+           tuple(round(v, 2) for v in prop.size))
+    hit = _FOOT.get(key)
+    if hit is not None:
+        return hit
+    try:
+        v = models.vertices(resolve(prop.model), prop.flip, prop.mscale, prop.yaw, prop.size[0] / 2, 0.0, prop.size[2] / 2,
+                            stretch=tuple(prop.stretch))
+    except (OSError, ValueError):
+        return []
+    tri = v[:, 0:3].reshape(-1, 3, 3)
+    nrm = v[:, 3:6].reshape(-1, 3, 3)[:, 0]
+    keep = (np.abs(nrm[:, 1]) <= 0.6) & (tri[:, :, 1].max(axis=1) >= 0.25) & (tri[:, :, 1].min(axis=1) <= 1.3)
+    pts = []
+    for t in tri[keep]:                          # amostra cada face de pé numa grade de ~20 cm (só entre 0,25 e 1,3 m de altura)
+        n = max(1, int(math.ceil(float(max(np.linalg.norm(t[1] - t[0]), np.linalg.norm(t[2] - t[1]),
+                                           np.linalg.norm(t[0] - t[2]))) / 0.2)))
+        i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1))
+        m = (i + j) <= n
+        a_, b_ = i[m] / n, j[m] / n
+        q = t[0][None, :] * (1 - a_ - b_)[:, None] + t[1][None, :] * a_[:, None] + t[2][None, :] * b_[:, None]
+        q = q[(q[:, 1] >= 0.25) & (q[:, 1] <= 1.3)]
+        if len(q):
+            pts.append(q[:, [0, 2]])
+    out = set()
+    if pts:
+        bins = np.unique(np.floor(np.concatenate(pts) * 4).astype(np.int64), axis=0)     # faixas de 25 cm
+        cells, counts = np.unique(bins // 4, axis=0, return_counts=True)
+        # uma pontinha de parede (menos de ~3 faixas) na beira da célula não a tranca: é o que deixa a porta passar
+        out = {(int(c[0]), int(c[1])) for c, k in zip(cells, counts) if k >= 3}
+    w, d = max(1, int(math.ceil(prop.size[0] - 1e-6))), max(1, int(math.ceil(prop.size[2] - 1e-6)))
+    out = sorted((i, j) for i, j in out if 0 <= i < w and 0 <= j < d)
+    if len(_FOOT) > 200:
+        _FOOT.clear()
+    _FOOT[key] = out
+    return out
 
 
 @dataclass
@@ -346,6 +400,8 @@ class Prop:
     win: bool = False       # kind "wall": janela (parede com um vão no meio; bloqueia como parede)
     bare: bool = False      # kind "light": só a luz, sem tocha (o mestre vê um ponto no modo de construção)
     top: tuple = ()         # cor só da face de cima (grama em cima da terra, telhado numa parede...); () = mesma cor do resto
+    stretch: tuple = (1.0, 1.0, 1.0)   # kind "model": largura, altura e profundidade (multiplicam o tamanho)
+    solid: bool = False     # kind "model": colisão pelo desenho do modelo (as paredes de uma casa bloqueiam, o vão da porta não)
     target: str = ""        # gatilho ("x,z"): quem clicar neste objeto abre/fecha, liga/desliga ou revela/esconde o que está nessa célula
 
     @property
@@ -366,6 +422,8 @@ class Prop:
     def blocks(self):
         if self.kind in ("box", "wall"):
             return True
+        if self.kind == "model" and self.solid:
+            return True
         if self.kind == "door":
             return not self.open
         return False
@@ -375,6 +433,10 @@ class Prop:
         cx, cz = self.cell
         if self.kind in ROT_KINDS and self.yaw % 360.0 > 1e-6:
             return self._rot_cells()
+        if self.kind == "model" and self.solid:
+            fp = model_footprint(self)
+            if fp:
+                return [(cx + i, cz + j) for i, j in fp]
         if self.kind == "door":
             n = max(1, int(math.ceil(self.size[0] - 1e-6)))
             return [(cx + i, cz) if self.orient == 0 else (cx, cz + i) for i in range(n)]
@@ -541,6 +603,7 @@ class Prop:
             "font": self.font, "tex": self.tex, "glow": self.glow, "glow_color": list(self.glow_color),
             "alive": self.alive, "tok_uid": self.tok_uid, "win": self.win, "bare": self.bare,
             "target": self.target, "top": list(self.top),
+            "stretch": list(self.stretch), "solid": self.solid,
         }
 
     @staticmethod
@@ -583,6 +646,8 @@ class Prop:
             bare=bool(d.get("bare", False)) and kind == "light",
             target=_clean_target(d.get("target", "")),
             top=_clean_top(d.get("top", ())) if kind in TOP_KINDS else (),
+            stretch=_clean_stretch(d.get("stretch", ())) if kind == "model" else (1.0, 1.0, 1.0),
+            solid=bool(d.get("solid", False)) and kind == "model",
         )
 
 
@@ -1208,6 +1273,17 @@ class Scene:
                 return [pos[0], pos[1], 0.4]
         return [0.0, 0.0, 0.4]
 
+    def sit_on_prop(self, tok, prop):
+        """Senta o token num objeto 3D (cadeira, banco, trono): vai pro meio dele, na altura do assento (metade da altura
+        do móvel, ou o topo se for baixo, tipo banquinho). Mover o token depois levanta ele."""
+        if tok.attach:
+            self.detach_token(tok)
+        cx, cz = prop.center()
+        h = prop.size[1]
+        tok.cell = (int(math.floor(cx)), int(math.floor(cz)))
+        tok.h = prop.elev + (h * 0.5 if h > 0.6 else h)
+        tok.start_walk()
+
     def sit_token(self, child, parent):
         return self.attach_token(child, parent, seat=self.seat_for(parent))
 
@@ -1388,7 +1464,7 @@ class Scene:
         """Recalcula a pegada (size) do modelo a partir de escala, giro e deitado."""
         from .images import resolve
         from . import models
-        w, h, d = models.extent(resolve(prop.model), prop.flip, prop.mscale, prop.yaw)
+        w, h, d = models.extent(resolve(prop.model), prop.flip, prop.mscale, prop.yaw, tuple(prop.stretch))
         prop.size = (max(w, 0.05), max(h, 0.05), max(d, 0.05))
         self.sync_alive(prop)
 

@@ -515,3 +515,12 @@ A taverna de exemplo foi refeita: salão de 17x12 casas com balcão em L, pratel
 ## Exportar todos
 
 Em Meus, o botão **Exportar todos (.json)** salva todos os personagens (e os tokens da mesa) de uma vez em `personagens_exportados/`, respeitando as pastas da biblioteca, cada um com as imagens dentro do arquivo.
+
+
+## Modelos 3D: largura/altura, colisão, sentar, selecionar vários
+
+- **Largura / Altura / Profundidade:** o cartão do modelo 3D tem três barras (e os campos Larg/Alt) que esticam só aquele lado. O **Tamanho** continua mexendo em tudo junto. Dá pra ajustar a proporção de uma casa, por exemplo.
+- **Colisão:** o botão **Colisão: ligada/desligada** faz as paredes do modelo bloquearem os tokens (cada célula que tem parede entre 0,25 e 1,3 m de altura). O chão e o vão da porta ficam livres, então o jogador entra pela porta e explora o interior. Casa com andares: use um modelo por andar, e a colisão vale pro que está em cada altura.
+- **Sentar:** selecione o token, clique em **Montar em...** e depois num modelo 3D (cadeira, banco, trono). O token vai pro meio dele, na altura do assento. Mover o token levanta ele.
+- **Selecionar vários objetos:** Shift + arrastar desenha um retângulo que adiciona à seleção, mesmo começando em cima de um objeto grande (uma casa, por exemplo). Shift + clique soma ou tira um.
+- **Seletor de arquivos:** lembra a última pasta de cada tipo (imagens, modelos, `.json`), então ao fazer vários tokens você não refaz o caminho. Fica nas configurações (`last_dirs`).

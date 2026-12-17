@@ -201,7 +201,7 @@ class App:
         self.characters = CharacterLibrary()
         self.objects = ObjectLibrary()
         self.prefabs = PrefabLibrary()
-        self.picker = FilePicker()
+        self.picker = FilePicker()   # (a pasta lembrada é ligada quando as configurações carregam)
 
         # estado da interface (lido pelos painéis)
         self.tool = "select"
@@ -217,6 +217,8 @@ class App:
         self.sel_prop = None                # objeto do mapa selecionado
         self.auto_time = False
         self.settings = Settings()
+        self.picker.dirs = dict(self.settings.get("last_dirs") or {})
+        self.picker.on_change = lambda d: self.settings.set("last_dirs", d)
         images.set_max_side(self.settings.get("max_image_side"))
         self.mods = ModManager(self.settings, self)
         self.mods.start()
@@ -1133,6 +1135,20 @@ class App:
             return
         self.commit(before, key=("nudge", "tokens"))
 
+    @host_only
+    def toggle_model_solid(self):
+        p = self.sel_prop
+        if p is None or p.kind != "model":
+            return
+        before = self.snap()
+        p.solid = not p.solid
+        if p.solid and not self.scene._group_fits([p]):
+            p.solid = False
+            self.say("Tem algo (token ou objeto) dentro das paredes: tire de lá e tente de novo", 3.5)
+            return
+        self.commit(before)
+        self.say("Colisão ligada: as paredes do modelo bloqueiam" if p.solid else "Colisão desligada: tokens atravessam o modelo", 3.0)
+
     def nudge_left(self): self.nudge_selected(right=-1)
     def nudge_right(self): self.nudge_selected(right=1)
     def nudge_fwd(self): self.nudge_selected(away=1)
@@ -1286,7 +1302,12 @@ class App:
         if p is None or p.kind != "model":
             return
         before = self.snap()
-        if name == "mscale":
+        if name in ("mw", "mh", "md"):
+            i = ("mw", "mh", "md").index(name)
+            st = list(p.stretch)
+            st[i] = min(max(round(float(v), 2) if exact else round(float(v) * 20) / 20, 0.1), 10.0)
+            p.stretch = tuple(st)
+        elif name == "mscale":
             p.mscale = min(max(round(float(v), 2) if exact else round(float(v) * 20) / 20, MODEL_SCALE[0]), MODEL_SCALE[1])
         else:
             p.yaw = (round(float(v), 1) if exact else round(float(v) / 5) * 5) % 360.0
@@ -1907,6 +1928,8 @@ class App:
                 return p.cell[0 if a == "x" else 1]
             if kind in ("elev", "mscale", "yaw", "radius", "glow"):
                 return getattr(p, kind)
+            if kind in ("mw", "mh", "md"):
+                return p.stretch[("mw", "mh", "md").index(kind)]
             if kind == "tok":
                 return {"w": t.sx, "h": t.sy, "s2": t.s2, "walk": t.walk}[a]
             if kind == "gsize":
@@ -1978,7 +2001,7 @@ class App:
         if kind == "elev":
             self.set_prop_elev(v, exact=True)
             return
-        if kind in ("mscale", "yaw"):
+        if kind in ("mscale", "yaw", "mw", "mh", "md"):
             self.set_model_field(kind, v, exact=True)
             return
         if kind == "radius":
@@ -3324,7 +3347,16 @@ class App:
     def _attach_click(self, view, mx, my):
         self._attach_wait = False
         child = self.selected
-        parent, _ = self.pick(view, mx, my)
+        parent, cell = self.pick(view, mx, my)
+        if child is not None and parent is None and self._attach_sit:
+            prop = self.pick_prop(view, mx, my, cell)
+            if prop is not None and prop.kind == "model":              # sentar numa cadeira/banco/trono (modelo 3D)
+                self._attach_sit = False
+                before = self.snap()
+                self.scene.sit_on_prop(child, prop)
+                self.commit(before)
+                self.say(f"{child.name} sentou. Pra levantar, mova o token.", 3.0)
+                return
         if child is None or parent is None or parent is child:
             return
         before = self.snap()
@@ -3598,6 +3630,11 @@ class App:
             gp = self.ground_point(view, mx, my)
             shift = bool(mods & glfw.MOD_SHIFT)
             prop = self.pick_prop(view, mx, my, cell) if tok is None else None
+            if shift and gp is not None:
+                # Shift + arrastar: retângulo que ADICIONA à seleção, mesmo começando em cima de objeto/token (casas grandes
+                # cobrem tudo o que tem dentro). Sem arrastar, vira o clique normal (Shift+clique soma/tira um).
+                self._box = {"view": view, "a": gp, "sa": (mx, my), "cur": (mx, my), "active": False, "add": True}
+                return
             soft = prop is not None and prop.kind in ("floor", "image") and prop not in self.props_selected()
             if soft and not shift and gp is not None and self.selected is None:
                 # chão e mapa de fundo: arrastar numa área assim faz retângulo (clicar seleciona, depois arrasta pra mover)

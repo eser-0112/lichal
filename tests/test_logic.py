@@ -471,3 +471,90 @@ def test_nudge_token_com_teclado():
     a.scene.move_token(tok, (antes[0], antes[1]))   # garante uma célula livre pro teste
     main.App._nudge_tokens(a, 0, 1)                  # "frente" com a câmera olhando +z
     assert tok.cell in ((antes[0], antes[1] + 1), antes)   # andou 1 casa (ou ficou, se a casa estava ocupada)
+
+
+def _casa_obj(tmp_path):
+    """Casa de teste: paredes de 0,2 m ao redor de 6x6 m com uma porta na frente (vão de 2 m)."""
+    from vtt import models
+    import numpy as np
+    tris = []
+
+    def box(x0, z0, x1, z1, h=2.5):
+        v = [(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1), (x0, h, z0), (x1, h, z0), (x1, h, z1), (x0, h, z1)]
+        for a, b, c, d in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)):
+            tris += [v[a], v[b], v[c], v[a], v[c], v[d]]
+    tris = []
+    def wall(x0, z0, x1, z1):
+        box_tris = []
+        v = [(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1), (x0, 2.5, z0), (x1, 2.5, z0), (x1, 2.5, z1), (x0, 2.5, z1)]
+        for a, b, c, d in ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)):
+            box_tris += [v[a], v[b], v[c], v[a], v[c], v[d]]
+        tris.extend(box_tris)
+    wall(0, 0, 6, 0.2); wall(0, 5.8, 2, 6); wall(4, 5.8, 6, 6); wall(0, 0, 0.2, 6); wall(5.8, 0, 6, 6)
+    pos = np.array(tris, dtype="f4")
+    path = tmp_path / "casa.lmesh"
+    models.save_lmesh(pos, np.full((len(pos), 3), 200, dtype="u1"), str(path))
+    return str(path)
+
+
+def test_modelo_solido_porta_livre(tmp_path):
+    from vtt.scene import Scene
+    sc = Scene()
+    p = sc.add_prop((10, 10), kind="model", model=_casa_obj(tmp_path), mscale=6.0)
+    sc.fit_model(p)
+    assert not p.blocks
+    p.solid = True
+    cells = set(p.cells())
+    assert (12, 15) not in cells and (13, 15) not in cells        # vão da porta (x de 2 a 4) livre
+    assert (12, 12) not in cells                                  # miolo livre
+    assert (10, 12) in cells and (15, 12) in cells                # paredes laterais
+    assert sc.cell_blocked((10, 12))
+    d = p.to_dict()
+    assert d["solid"] is True and type(p).from_dict(d).solid is True
+
+
+def test_modelo_esticar_largura_altura(tmp_path):
+    from vtt.scene import Scene
+    sc = Scene()
+    p = sc.add_prop((5, 5), kind="model", model=_casa_obj(tmp_path), mscale=6.0)
+    sc.fit_model(p)
+    w0, h0, d0 = p.size
+    p.stretch = (2.0, 0.5, 1.0)
+    sc.fit_model(p)
+    assert abs(p.size[0] - 2 * w0) < 1e-3 and abs(p.size[1] - 0.5 * h0) < 1e-3 and abs(p.size[2] - d0) < 1e-3
+    assert type(p).from_dict(p.to_dict()).stretch == (2.0, 0.5, 1.0)
+
+
+def test_sentar_em_objeto_3d(tmp_path):
+    from vtt.scene import Scene
+    sc = Scene.demo()
+    p = sc.add_prop((60, 60), kind="model", model=_casa_obj(tmp_path), mscale=1.0)
+    sc.fit_model(p)
+    tok = sc.tokens[0]
+    sc.sit_on_prop(tok, p)
+    assert tok.cell == (60, 60) and tok.h > 0
+
+
+def test_seletor_lembra_ultima_pasta(tmp_path):
+    from vtt.filedialog import FilePicker
+    seen = []
+    fp = FilePicker(on_change=seen.append)
+    assert fp.last_dir("image") is None
+    d = tmp_path / "tokens"
+    d.mkdir()
+    f = d / "a.png"
+    f.write_bytes(b"x")
+    fp._remember("image", [str(f)])
+    assert fp.last_dir("image") == str(d) and fp.last_dir("model") == str(d)       # tipo sem pasta própria usa a última geral
+    other = tmp_path / "modelos"
+    other.mkdir()
+    g = other / "m.obj"
+    g.write_bytes(b"x")
+    fp._remember("model", [str(g)])
+    assert fp.last_dir("model") == str(other) and fp.last_dir("image") == str(d)   # cada tipo guarda a sua
+    fp2 = FilePicker(dirs=seen[-1])                                                # e sobrevive a reabrir (vem das configurações)
+    assert fp2.last_dir("model") == str(other)
+    d.rmdir() if False else None
+    import shutil
+    shutil.rmtree(d)
+    assert fp.last_dir("image") == str(other)                                      # pasta apagada: cai na última que existe
