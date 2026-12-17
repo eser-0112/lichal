@@ -1149,6 +1149,17 @@ class App:
         self.commit(before)
         self.say("Colisão ligada: as paredes do modelo bloqueiam" if p.solid else "Colisão desligada: tokens atravessam o modelo", 3.0)
 
+    @host_only
+    def toggle_model_floors(self):
+        p = self.sel_prop
+        if p is None or p.kind != "model":
+            return
+        before = self.snap()
+        p.floors = not p.floors
+        self.commit(before)
+        self.say("Andares ligados: tokens sobem nos pisos e degraus do modelo (degraus de até 1 m)" if p.floors
+                 else "Andares desligados: o modelo não tem chão pisável", 3.5)
+
     def nudge_left(self): self.nudge_selected(right=-1)
     def nudge_right(self): self.nudge_selected(right=1)
     def nudge_fwd(self): self.nudge_selected(away=1)

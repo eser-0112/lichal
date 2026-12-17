@@ -558,3 +558,54 @@ def test_seletor_lembra_ultima_pasta(tmp_path):
     import shutil
     shutil.rmtree(d)
     assert fp.last_dir("image") == str(other)                                      # pasta apagada: cai na última que existe
+
+
+def _duas_casas(tmp_path):
+    """Térreo (paredes 0-2,9 m, laje em 3 m) e andar de cima (paredes 3-5,9 m), mais uma escada de degraus de 25 cm."""
+    from vtt import models
+    import numpy as np
+    tris = []
+
+    def box(x0, y0, z0, x1, y1, z1):
+        v = [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]
+        for a, b, c, d in ((0, 3, 2, 1), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)):
+            tris.extend([v[a], v[c], v[b], v[a], v[d], v[c]])
+    box(0, 0, 0, 6, 0.1, 6)                                           # piso térreo
+    box(0, 0.1, 0, 6, 2.9, 0.2); box(0, 0.1, 5.8, 6, 2.9, 6)          # paredes do térreo (norte, sul)
+    box(0, 2.9, 0, 6, 3.0, 6)                                         # laje
+    box(0, 3.0, 0, 6, 5.9, 0.2); box(0, 3.0, 5.8, 6, 5.9, 6)          # paredes do andar de cima
+    for k in range(12):                                               # escada no canto x 4-5, z 1-4 sobe 3 m
+        box(4, 0.1 + k * 0.25, 1 + k * 0.25, 5, 0.1 + (k + 1) * 0.25, 4)
+    pos = np.array(tris, dtype="f4")
+    path = tmp_path / "duas.lmesh"
+    models.save_lmesh(pos, np.full((len(pos), 3), 200, dtype="u1"), str(path))
+    return str(path)
+
+
+def test_andares_colisao_por_altura_e_piso(tmp_path):
+    from vtt.scene import Scene
+    sc = Scene()
+    p = sc.add_prop((10, 10), kind="model", model=_duas_casas(tmp_path), mscale=6.0)
+    sc.fit_model(p)
+    p.solid = True
+    assert sc.cell_blocked((12, 10), h=0.1)                       # parede do térreo bloqueia quem está embaixo
+    assert sc.cell_blocked((12, 10), h=3.0)                       # e a do andar de cima, quem está lá
+    assert not sc.cell_blocked((12, 12), h=0.1)                   # miolo livre
+    # sem andares ligados não tem chão em cima
+    assert sc.model_surfaces_at(12.5, 12.5) == []
+    p.floors = True
+    assert type(p).from_dict(p.to_dict()).floors is True
+    ys = sc.model_surfaces_at(12.5, 12.5)
+    assert any(abs(y - 0.1) < 0.06 for y in ys) and any(abs(y - 3.0) < 0.06 for y in ys)
+    assert abs(sc.settle_height(12.5, 12.5, ref=0.1) - 0.1) < 0.06       # embaixo da laje: não pula pro andar de cima
+    assert abs(sc.settle_height(12.5, 12.5, ref=3.0) - 3.0) < 0.06
+    assert not sc.cell_blocked((14, 12), h=1.2) and not sc.cell_blocked((14, 13), h=2.2)   # laterais de degrau não são parede
+    # escada: o token sobe célula a célula (1 m de altura por célula)
+    sc.begin_frame()
+    h = 0.1
+    for z in (11, 12, 13):
+        h2 = sc.settle_height(14.5, z + 0.5, ref=h)
+        assert h2 > h + 0.5
+        h = h2
+    sc.end_frame()
+    assert h > 2.5

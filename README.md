@@ -303,6 +303,11 @@ viram luzes. Ctrl+Z desfaz tudo de uma vez.
 **Geometria em blocos.** O 3D fixo é dividido em blocos de 16x16 células: editar refaz só os blocos que mudaram, e
 blocos além do alcance da câmera nem são desenhados.
 
+
+**Casas com andares.** Cada andar pode ser um modelo separado (térreo, andar, telhado): empilhe pela altura (Subir/Descer) e ligue **Colisão** em cada um. A colisão é por altura: a parede do térreo só bloqueia quem está no térreo, a do andar de cima só quem está lá em cima. Só conta como parede o que tem 75 cm ou mais de altura; degraus, peitoris baixos e laterais de escada não bloqueiam.
+
+Botão **Andares/escadas** (cartão do modelo): liga o chão que vem do desenho do modelo. O token sobe em pisos, lajes e escadas do próprio modelo (degraus de até 1 m por casa) e, embaixo de uma laje, não pula pro andar de cima; só sobe por escada. Pra esconder telhado e andares de cima, use o corte por altura.
+
 ## Terreno, paredes unidas e medidas
 
 **Relevo = terreno (tecla N, botão "Relevo").** Pincel que modela o chão como num programa 3D: Elevar e Baixar (morros e valas,

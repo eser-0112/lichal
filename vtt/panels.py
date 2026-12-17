@@ -506,6 +506,8 @@ def _card_items(app):
                       ("slider", "yaw", "Giro", 0.0, 360.0)]
             items.append(("btn1", ("sel:solid", "Colisão: ligada" if p.solid else "Colisão: desligada (clique pra ligar)",
                                    getattr(app, "toggle_model_solid", None))))
+            items.append(("btn1", ("sel:floors", "Andares/escadas: ligado" if p.floors else "Andares/escadas: desligado (clique pra ligar)",
+                                   getattr(app, "toggle_model_floors", None))))
         elif k == "plant":
             items += [("slider", 0, "Largura", 0.3, 4.0), ("slider", 1, "Altura", 0.3, 30.0)]
         elif k == "light":

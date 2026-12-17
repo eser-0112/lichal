@@ -208,6 +208,7 @@ BLOCK_CELLS = ("model", "box", "wall", "floor", "image", "relief", "stairs", "ra
 STACKABLE = ("model", "box", "wall", "door", "plant", "light", "text", "floor")   # ficam em cima do relevo (altura base automática)
 STEP_DEPTH = 0.25        # profundidade de cada degrau
 ELEV_MAX = 200.0
+MODEL_STEP = 1.0        # degrau máximo que o token sobe sozinho num piso/escada que vem do desenho de um modelo
 STEP_UP = 1.25           # o quanto um token sobe/desce de uma célula pra outra sem ajuda (escadas inclusive)
 BODY_LO, BODY_HI = 0.05, 1.0   # faixa de altura (acima dos pés) que um token ocupa pra bater em paredes
 TERRAIN_RANGE = (-8.0, 16.0)      # altura mínima/máxima do terreno
@@ -307,49 +308,142 @@ def merge_boxes(props):
     return out, rest
 
 
-_GEO_FIELDS = frozenset(("cell", "size", "yaw", "orient", "kind", "solid", "stretch", "mscale"))
+_GEO_FIELDS = frozenset(("cell", "size", "yaw", "orient", "kind", "solid", "stretch", "mscale", "floors"))
 
 
 _FOOT = {}
 
 
-def model_footprint(prop):
-    """Células (relativas ao canto do objeto) em que o modelo tem parede: faces de pé entre 0,25 e 1,3 m de altura.
-    O chão e o vão da porta ficam livres; o resultado fica em cache."""
+def _model_tris(prop):
     from .images import resolve
     from . import models
-    key = (prop.model, prop.flip, round(prop.mscale, 3), round(prop.yaw % 360, 2), tuple(round(v, 3) for v in prop.stretch),
-           tuple(round(v, 2) for v in prop.size))
-    hit = _FOOT.get(key)
-    if hit is not None:
-        return hit
     try:
         v = models.vertices(resolve(prop.model), prop.flip, prop.mscale, prop.yaw, prop.size[0] / 2, 0.0, prop.size[2] / 2,
                             stretch=tuple(prop.stretch))
     except (OSError, ValueError):
-        return []
-    tri = v[:, 0:3].reshape(-1, 3, 3)
-    nrm = v[:, 3:6].reshape(-1, 3, 3)[:, 0]
-    keep = (np.abs(nrm[:, 1]) <= 0.6) & (tri[:, :, 1].max(axis=1) >= 0.25) & (tri[:, :, 1].min(axis=1) <= 1.3)
-    pts = []
-    for t in tri[keep]:                          # amostra cada face de pé numa grade de ~20 cm (só entre 0,25 e 1,3 m de altura)
-        n = max(1, int(math.ceil(float(max(np.linalg.norm(t[1] - t[0]), np.linalg.norm(t[2] - t[1]),
-                                           np.linalg.norm(t[0] - t[2]))) / 0.2)))
-        i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1))
-        m = (i + j) <= n
-        a_, b_ = i[m] / n, j[m] / n
-        q = t[0][None, :] * (1 - a_ - b_)[:, None] + t[1][None, :] * a_[:, None] + t[2][None, :] * b_[:, None]
-        q = q[(q[:, 1] >= 0.25) & (q[:, 1] <= 1.3)]
-        if len(q):
-            pts.append(q[:, [0, 2]])
-    out = set()
-    if pts:
-        bins = np.unique(np.floor(np.concatenate(pts) * 4).astype(np.int64), axis=0)     # faixas de 25 cm
-        cells, counts = np.unique(bins // 4, axis=0, return_counts=True)
-        # uma pontinha de parede (menos de ~3 faixas) na beira da célula não a tranca: é o que deixa a porta passar
-        out = {(int(c[0]), int(c[1])) for c, k in zip(cells, counts) if k >= 3}
-    w, d = max(1, int(math.ceil(prop.size[0] - 1e-6))), max(1, int(math.ceil(prop.size[2] - 1e-6)))
-    out = sorted((i, j) for i, j in out if 0 <= i < w and 0 <= j < d)
+        return None, None
+    return v[:, 0:3].reshape(-1, 3, 3), v[:, 3:6].reshape(-1, 3, 3)[:, 0]
+
+
+def _sample(t, step=0.2):
+    """Pontos de uma grade de ~20 cm dentro do triângulo t (3x3)."""
+    n = max(1, int(math.ceil(float(max(np.linalg.norm(t[1] - t[0]), np.linalg.norm(t[2] - t[1]),
+                                       np.linalg.norm(t[0] - t[2]))) / step)))
+    i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1))
+    m = (i + j) <= n
+    a_, b_ = i[m] / n, j[m] / n
+    return t[0][None, :] * (1 - a_ - b_)[:, None] + t[1][None, :] * a_[:, None] + t[2][None, :] * b_[:, None]
+
+
+def _model_key(prop):
+    return (prop.model, prop.flip, round(prop.mscale, 3), round(prop.yaw % 360, 2), tuple(round(v, 3) for v in prop.stretch),
+            tuple(round(v, 2) for v in prop.size))
+
+
+def model_walls(prop):
+    """{(i, j): [(y0, y1), ...]}: em cada célula (relativa ao canto do objeto), as faixas de altura onde o modelo tem parede.
+    Faixas de 25 cm; só conta parede de verdade: pelo menos 75 cm de altura numa coluna de 25 cm, e não a lateral de um
+    degrau/plataforma (quando o topo dela é um piso largo, 75 cm ou mais pra dentro). Uma pontinha de parede (menos de
+    3 colunas no chão da célula) não conta, e é isso que deixa a porta passar."""
+    key = ("w",) + _model_key(prop)
+    hit = _FOOT.get(key)
+    if hit is not None:
+        return hit
+    tri, nrm = _model_tris(prop)
+    out = {}
+    if tri is not None:
+        keep = np.abs(nrm[:, 1]) <= 0.6
+        pts, axs = [], []
+        for t, n in zip(tri[keep], nrm[keep]):
+            q = _sample(t)
+            pts.append(q)
+            axs.append(np.full(len(q), 0 if abs(n[0]) >= abs(n[2]) else 1, dtype=np.int64))
+        if pts:
+            q = np.concatenate(pts)
+            ax = np.concatenate(axs)
+            bx = np.floor(q[:, 0] * 4).astype(np.int64)
+            bz = np.floor(q[:, 2] * 4).astype(np.int64)
+            by = np.floor(q[:, 1] * 4).astype(np.int64)
+            keyarr = np.stack([bx, bz, ax, by], axis=1)
+            order = np.lexsort((by, ax, bz, bx))
+            ks, ys = keyarr[order], q[order, 1]
+            first = np.concatenate([[True], np.any(ks[1:] != ks[:-1], axis=1)])
+            idx = np.flatnonzero(first)
+            ymax = np.maximum.reduceat(ys, idx)
+            u = ks[idx]
+            fl = model_floors(prop)
+            cols = {}
+            for row, ym in zip(u, ymax):
+                if row[3] >= 0:
+                    cols.setdefault((int(row[0]), int(row[1]), int(row[2])), []).append((int(row[3]), float(ym)))
+
+            def platform(x_, z_, a_, top):
+                for sgn in (1, -1):
+                    n_ = 0
+                    for k in range(1, 5):
+                        c = (x_ + sgn * k * (a_ == 0), z_ + sgn * k * (a_ == 1))
+                        if any(abs(y - top) <= 0.1 for y in fl.get(c, ())):
+                            n_ += 1
+                        else:
+                            break
+                    if n_ >= 3:
+                        return True
+                return False
+
+            cnt = {}
+            for (x_, z_, a_), lst in cols.items():
+                lst.sort()
+                run = []
+                for item in lst + [None]:
+                    if run and (item is None or item[0] != run[-1][0] + 1):
+                        if len(run) >= 3 and not platform(x_, z_, a_, max(r[1] for r in run)):
+                            for yb, _ in run:
+                                k = (x_ // 4, z_ // 4, yb)
+                                cnt.setdefault(k, set()).add((x_, z_))
+                        run = []
+                    if item is not None:
+                        run.append(item)
+            w, d = max(1, int(math.ceil(prop.size[0] - 1e-6))), max(1, int(math.ceil(prop.size[2] - 1e-6)))
+            bands = {}
+            for (ci, cj, yb), colset in cnt.items():
+                if len(colset) >= 3 and 0 <= ci < w and 0 <= cj < d and yb >= 0:
+                    bands.setdefault((ci, cj), []).append(yb)
+            for c, yl in bands.items():
+                yl.sort()
+                spans = []
+                for yb in yl:
+                    if spans and yb <= spans[-1][1]:
+                        spans[-1][1] = yb + 1
+                    else:
+                        spans.append([yb, yb + 1])
+                out[c] = [(a / 4.0, b / 4.0) for a, b in spans]
+    if len(_FOOT) > 200:
+        _FOOT.clear()
+    _FOOT[key] = out
+    return out
+
+
+def model_footprint(prop):
+    """Células (relativas ao canto) em que o modelo tem parede em alguma altura."""
+    return sorted(model_walls(prop))
+
+
+def model_floors(prop):
+    """{(bx, bz): [alturas]}: o que dá pra pisar no modelo (faces viradas pra cima), em colunas de 25 cm, relativas ao canto."""
+    key = ("f",) + _model_key(prop)
+    hit = _FOOT.get(key)
+    if hit is not None:
+        return hit
+    tri, nrm = _model_tris(prop)
+    out = {}
+    if tri is not None:
+        keep = nrm[:, 1] >= 0.85
+        pts = [_sample(t, 0.12) for t in tri[keep]]
+        if pts:
+            q = np.concatenate(pts)
+            u = np.unique(np.stack([np.floor(q[:, 0] * 4), np.floor(q[:, 2] * 4), np.round(q[:, 1] * 20)], axis=1).astype(np.int64), axis=0)
+            for bx, bz, y in u:
+                out.setdefault((int(bx), int(bz)), []).append(float(y) / 20.0)
     if len(_FOOT) > 200:
         _FOOT.clear()
     _FOOT[key] = out
@@ -403,6 +497,7 @@ class Prop:
     stretch: tuple = (1.0, 1.0, 1.0)   # kind "model": largura, altura e profundidade (multiplicam o tamanho)
     solid: bool = False     # kind "model": colisão pelo desenho do modelo (as paredes de uma casa bloqueiam, o vão da porta não)
     target: str = ""        # gatilho ("x,z"): quem clicar neste objeto abre/fecha, liga/desliga ou revela/esconde o que está nessa célula
+    floors: bool = False    # kind "model": os pisos e escadas do desenho do modelo viram chão (andares)
 
     @property
     def info(self):
@@ -540,6 +635,18 @@ class Prop:
         length = abs(self.ascent()[0]) * (x1 - x0) + abs(self.ascent()[1]) * (z1 - z0)
         return max(2, int(round(length / STEP_DEPTH)))
 
+    def wall_spans(self, cell):
+        """Faixas de altura absolutas (y0, y1) em que um modelo sólido tem parede nesta célula."""
+        i, j = cell[0] - self.cell[0], cell[1] - self.cell[1]
+        return [(self.elev + a, self.elev + b) for a, b in model_walls(self).get((i, j), ())]
+
+    def model_floor_at(self, x, z):
+        """Alturas pisáveis do desenho do modelo (andares, escadas) neste ponto."""
+        if self.kind != "model" or not self.floors:
+            return []
+        bx, bz = int(math.floor((x - self.cell[0]) * 4)), int(math.floor((z - self.cell[1]) * 4))
+        return [self.elev + y for y in model_floors(self).get((bx, bz), ())]
+
     def surface_at(self, x, z):
         """Altura do chão andável neste ponto (relevo, escada, rampa) ou None se o ponto está fora."""
         if self.kind not in WALKABLE:
@@ -603,7 +710,7 @@ class Prop:
             "font": self.font, "tex": self.tex, "glow": self.glow, "glow_color": list(self.glow_color),
             "alive": self.alive, "tok_uid": self.tok_uid, "win": self.win, "bare": self.bare,
             "target": self.target, "top": list(self.top),
-            "stretch": list(self.stretch), "solid": self.solid,
+            "stretch": list(self.stretch), "solid": self.solid, "floors": self.floors,
         }
 
     @staticmethod
@@ -648,6 +755,7 @@ class Prop:
             top=_clean_top(d.get("top", ())) if kind in TOP_KINDS else (),
             stretch=_clean_stretch(d.get("stretch", ())) if kind == "model" else (1.0, 1.0, 1.0),
             solid=bool(d.get("solid", False)) and kind == "model",
+            floors=bool(d.get("floors", False)) and kind == "model",
         )
 
 
@@ -688,7 +796,12 @@ class Scene:
             if p is ignore_prop or (ignore_ids and id(p) in ignore_ids):
                 continue
             if p.blocks:
-                if span is None or (p.elev < span[1] and p.elev + p.size[1] > span[0]):
+                if span is None:
+                    return True
+                if p.kind == "model":
+                    if any(a < span[1] and b > span[0] for a, b in p.wall_spans(cell)):
+                        return True
+                elif p.elev < span[1] and p.elev + p.size[1] > span[0]:
                     return True
         for t in self.tokens:
             if t is ignore or t.ride or t.attach or t.cell != cell:
@@ -782,6 +895,7 @@ class Scene:
     def begin_frame(self):
         """Props não mudam no meio do desenho: guarda a lista de pisáveis e a altura do chão de cada token."""
         self.frame_cache = {"walk": [p for p in self.props if p.kind in WALKABLE], "tg": {},
+                            "mwalk": [p for p in self.props if p.kind == "model" and p.floors],
                             "special": [p for p in self.props if p.kind in ("light", "plant", "text") or p.glow > 0 or p.link]}
 
     def special_props(self):
@@ -804,13 +918,29 @@ class Scene:
         out.sort()
         return out
 
+    def model_surfaces_at(self, x, z):
+        """Alturas pisáveis que vêm do desenho de modelos com 'andares' ligado (só os visíveis)."""
+        fc = self.frame_cache
+        out = []
+        for p in (fc["mwalk"] if fc is not None else [q for q in self.props if q.kind == "model" and q.floors]):
+            if self.is_visible(p):
+                out.extend(p.model_floor_at(x, z))
+        return out
+
+    def _reach(self, x, z, ref):
+        """Alturas onde dá pra ficar em (x, z) vindo de `ref`: chão, relevo/escadas (STEP_UP) e pisos de modelo (degrau pequeno)."""
+        cand = [self.terrain_h(x, z)] + self.surfaces_at(x, z)
+        cand = [v for v in cand if v <= ref + STEP_UP + 1e-6]
+        cand += [v for v in self.model_surfaces_at(x, z) if v <= ref + MODEL_STEP + 1e-6]
+        return cand
+
     def settle_height(self, x, z, ref=0.0, hint=None):
         """Altura onde um token fica em (x, z). Com `hint` (o que o mestre clicou): a superfície mais perto dela.
         Senão: a mais alta que ele alcança a partir de `ref` (STEP_UP) — escada sobe, laje acima não."""
-        cand = [self.terrain_h(x, z)] + self.surfaces_at(x, z)
         if hint is not None:
+            cand = [self.terrain_h(x, z)] + self.surfaces_at(x, z) + self.model_surfaces_at(x, z)
             return min(cand, key=lambda v: abs(v - hint))
-        return max([v for v in cand if v <= ref + STEP_UP + 1e-6] or [min(cand)])
+        return max(self._reach(x, z, ref) or [min([self.terrain_h(x, z)] + self.surfaces_at(x, z))])
 
     def token_ground(self, tok):
         """Altura (y) do chão sob o token agora, mesmo no meio do deslize entre células."""
@@ -819,8 +949,8 @@ class Scene:
             v = fc["tg"].get(id(tok))
             if v is not None:
                 return v
-        cand = [self.terrain_h(tok.pos[0], tok.pos[1])] + self.surfaces_at(tok.pos[0], tok.pos[1])
-        v = max([v for v in cand if v <= tok.h + STEP_UP + 1e-6] or [min(cand)])
+        v = max(self._reach(tok.pos[0], tok.pos[1], tok.h)
+                or [min([self.terrain_h(tok.pos[0], tok.pos[1])] + self.surfaces_at(tok.pos[0], tok.pos[1]))])
         if tok.attach and len(tok.seat) == 3:          # sentado: sobe até a altura do assento
             v += max(0.0, min(tok.seat[2], 4.0))
         if fc is not None:
@@ -1325,6 +1455,8 @@ class Scene:
             return False
         if self.cell_blocked(cell, ignore=tok, h=h):
             return False
+        if h > tok.h + 0.3 and hint is None and self.cell_blocked(cell, ignore=tok, h=tok.h):
+            return False      # subir pra cima de algo que bloquearia na altura atual (mesa, caixa) não vale
         if tok.attach:        # arrastar um token colado solta ele
             self.detach_token(tok)
         tok.h = h
