@@ -2728,7 +2728,7 @@ def test_nudge_selected_follows_camera_and_lifts():
     main.App.nudge_selected.__wrapped__(a, dy=0.5)
     assert abs(box.elev - 0.5) < 1e-6
     main.App.nudge_selected.__wrapped__(a, dy=-9)
-    assert box.elev == 0.0
+    assert box.elev == -8.0   # dá pra descer abaixo do chão (porão)
 
 
 def test_render_pip_draws_other_camera_into_corner_and_restores_state():

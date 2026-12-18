@@ -1,4 +1,4 @@
-"""Estrutura de teste: porão (cômodos, corredor, salão, enfermaria, cassino...) + boteco no térreo (2,4 m acima).
+"""Estrutura de teste: boteco no térreo (nível 0) e, escondido embaixo do chão (2,4 m abaixo), o porão (cômodos, corredor, salão, enfermaria, cassino...).
 Cada célula = 25 px do mapa de referência. Gera examples/porao_boteco.json."""
 import sys
 import os
@@ -126,13 +126,9 @@ for c in opens | doors:
     grid[c] = 31 if lvl else 3
     if lvl == 0 and c in doors:
         grid[c] = next((r for r in near if r), 3)
-for c, rid in grid.items():
-    _, name, _, col, tex, lv = info[rid]
-    if lv == 1:
-        add(c, "slab", color=col, tex=tex, elev=UP - SL, size=(1, SL, 1))
-    else:
-        add(c, "floor", color=col, tex=tex, size=(1, 0.05, 1))
-# escada do porão até o boteco: 4 células de largura útil x 3 de comprimento, sobe pro +z
+WALL = (0.28, 0.27, 0.30)
+COVER = (0.36, 0.35, 0.33)
+stair_cells = set()
 esc = sorted(c for c, r in grid.items() if r == 30)
 if esc:
     xs = sorted({c[0] for c in esc})
@@ -140,24 +136,40 @@ if esc:
     x0, z0 = xs[0], zs[0]
     wd = min(2, len(xs))
     ln = len(zs)
-    for c in esc:                                # troca o chão por escada nas células da escada
-        pass
-    for p in [p for p in s.props if p.kind == "floor" and p.cell[0] in range(x0, x0 + wd) and p.cell[1] in zs]:
-        s.props.remove(p)
-    st = add((x0, z0), "stairs", size=(wd, UP, ln), orient=0, color=(0.45, 0.30, 0.20), tex="@madeira")
-    print("escada", (x0, z0), wd, ln)
-WALL = (0.28, 0.27, 0.30)
+    stair_cells = {(x0 + i, z0 + j) for i in range(wd) for j in range(ln)}
+# --- o porão fica ABAIXO do chão (y = -UP): o terreno é escavado embaixo dele e uma tampa de laje (no nível 0) o esconde
+base = {c for c, r in grid.items() if info[r][5] == 0}
+wall_lv = {}
 for c in walls:
-    adj = {level(((c[0] + dx, c[1] + dz))) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if grid.get((c[0] + dx, c[1] + dz))}
-    if adj in ({1}, {0, 1}):          # paredes do boteco vão do chão do porão até o teto dele (senão dá pra cair por baixo)
-        add(c, "wall", elev=0, size=(1, UP + HW, 1), color=WALL, tex="@tijolo")
-    else:
+    adj = {level((c[0] + dx, c[1] + dz)) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if grid.get((c[0] + dx, c[1] + dz))}
+    wall_lv[c] = adj
+pit = base | {c for c, a in wall_lv.items() if 0 in a}
+for (x, z) in {(c[0] + i, c[1] + j) for c in pit for i in (0, 1) for j in (0, 1)}:
+    if all((x - i, z - j) in pit for i in (0, 1) for j in (0, 1)):
+        s.terrain[(x, z)] = -UP
+for c, rid in grid.items():
+    _, name, _, col, tex, lv = info[rid]
+    if lv == 1:                                   # boteco: no chão (nível 0)
+        add(c, "floor", color=col, tex=tex, elev=0.0, size=(1, 0.05, 1))
+    elif c not in stair_cells:                    # porão: chão embaixo + tampa em cima
+        add(c, "floor", color=col, tex=tex, elev=-UP, size=(1, 0.02, 1))
+        add(c, "slab", color=COVER, tex="@pedra", elev=-SL, size=(1, SL, 1))
+if stair_cells:
+    st = add((x0, z0), "stairs", size=(wd, UP, ln), orient=0, elev=-UP, color=(0.45, 0.30, 0.20), tex="@madeira")
+    for c in stair_cells:
+        add(c, "floor", color=(0.30, 0.22, 0.15), tex="@madeira", elev=-UP, size=(1, 0.02, 1)) if False else None
+for c, adj in wall_lv.items():
+    if adj == {1}:                                # parede só do boteco: no chão
         add(c, "wall", elev=0, size=(1, HW, 1), color=WALL, tex="@tijolo")
+    elif adj == {0, 1}:                           # entre porão e boteco: do fundo do porão até o teto do boteco
+        add(c, "wall", elev=-UP, size=(1, UP + HW, 1), color=WALL, tex="@tijolo")
+    else:                                         # só do porão: do fundo até o nível do chão
+        add(c, "wall", elev=-UP, size=(1, UP, 1), color=WALL, tex="@tijolo")
 for c in doors:
     horiz = (c[0] - 1, c[1]) in walls or (c[0] + 1, c[1]) in walls
     vert = (c[0], c[1] - 1) in walls or (c[0], c[1] + 1) in walls
     add(c, "door", orient=0 if horiz and not vert else 1 if vert else 0, size=(1.0, 2.1, 0.25),
-        elev=UP if level(c) else 0, color=(0.45, 0.28, 0.14), tex="@madeira")
+        elev=0 if level(c) else -UP, color=(0.45, 0.28, 0.14), tex="@madeira")
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "porao_boteco.json")
 s.save(out)

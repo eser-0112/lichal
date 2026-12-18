@@ -1104,7 +1104,7 @@ class App:
                 return
         if dy:
             for q in props:
-                q.elev = max(0.0, min(ELEV_MAX, round(q.elev + dy, 3)))
+                q.elev = max(-8.0, min(ELEV_MAX, round(q.elev + dy, 3)))
                 self.scene.sync_alive(q)
         self.commit(before, key=("nudge", "keys"))
 
@@ -1244,7 +1244,7 @@ class App:
             return
         before = self.snap()
         old = [p.elev for p in props]
-        v = max(0.0, min(ELEV_MAX, round(float(value), 2)))
+        v = max(-8.0, min(ELEV_MAX, round(float(value), 2)))
         for p in props:
             p.elev = v
         if not self.scene._group_fits(props):
@@ -3004,7 +3004,7 @@ class App:
         if p is None or p.kind in ("image", "text"):
             return
         before = self.snap()
-        p.elev = max(0.0, min(ELEV_MAX, round(float(v), 2) if exact else round(float(v) * 20) / 20))
+        p.elev = max(-8.0, min(ELEV_MAX, round(float(v), 2) if exact else round(float(v) * 20) / 20))
         self.commit(before, key=("elev", id(p)))
 
     # ------------------------------------------------------------ vistas e picking

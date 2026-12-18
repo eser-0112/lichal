@@ -609,3 +609,24 @@ def test_andares_colisao_por_altura_e_piso(tmp_path):
         h = h2
     sc.end_frame()
     assert h > 2.5
+
+
+def test_porao_embaixo_do_chao_exemplo():
+    """O exemplo do boteco: porão 2,4 m abaixo do chão, escondido por uma tampa; sobe a escada até o boteco."""
+    import os
+    from vtt.scene import Scene
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples", "porao_boteco.json")
+    sc = Scene()
+    sc.load(path)
+    for p in sc.props:
+        if p.kind == "door":
+            p.open = True
+    assert sc.levels()[0] < 0                                   # a tampa do porão é uma laje abaixo do chão
+    sc.set_cut(sc.levels()[0])
+    assert not any(p.kind == "slab" and sc.is_visible(p) for p in sc.props)     # com o corte, a tampa some e o porão aparece
+    sc.set_cut(None)
+    tok = sc.add_token((24, 9), "t", hint=-2.4)
+    assert abs(tok.h + 2.4) < 0.05
+    for cell in [(25, 9), (26, 9)]:                           # andar pelo porão não sobe pra cima da tampa
+        assert sc.move_token(tok, cell, face=False)
+        assert abs(tok.h + 2.4) < 0.05

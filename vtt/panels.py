@@ -1339,7 +1339,14 @@ def _levels_body(ui, app, x, y, w):
     ui.text(x, y, "ANDARES (ver até)", DIM)
     y += 22
     cuts = [None] + [lv for lv in levels]       # None = tudo; senão corta a partir da laje
-    names = ["Todos"] + ["Térreo" if i == 0 else f"Andar {i}" for i in range(len(levels))]
+    names = ["Todos"]
+    up = 0
+    for lv in levels:                           # laje abaixo do chão (tampa de porão): botão "Porão" mostra só o que está embaixo
+        if lv < -0.01:
+            names.append("Porão")
+        else:
+            names.append("Térreo" if up == 0 else f"Andar {up}")
+            up += 1
     cur = app.scene.cut
     for cut, name in zip(cuts, names):
         active = (cut is None and cur == float("inf")) or (cut is not None and abs(cur - cut) < 1e-6)

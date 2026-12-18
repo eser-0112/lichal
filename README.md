@@ -382,7 +382,7 @@ O clique no 3D agora respeita o que você vê: o que está escondido atrás de u
 - Jogador: barra inferior com Jogador (meus tokens, formas) e Clima.
 
 ## Tutorial de andares
-Veja `docs/TUTORIAL_ANDARES.md` e o exemplo `examples/casa_dois_andares.json`. E o exemplo `examples/porao_boteco.json` (porão com boteco no térreo, 2,4 m acima, ligado por escada; gerado por `examples/gerar_porao_boteco.py`).
+Veja `docs/TUTORIAL_ANDARES.md` e o exemplo `examples/casa_dois_andares.json`. E o exemplo `examples/porao_boteco.json` (boteco no térreo e, escondido 2,4 m abaixo do chão, o porão, ligado por escada; o botão Porão em Andares tira a tampa; gerado por `examples/gerar_porao_boteco.py`).
 
 ## Andares pro jogador
 O jogador também escolhe o andar que quer ver (gaveta Jogador > ANDARES). Vale só na tela dele; não muda o que o mestre e os outros veem.
